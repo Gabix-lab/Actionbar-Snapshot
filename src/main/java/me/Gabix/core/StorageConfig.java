@@ -138,7 +138,9 @@ public class StorageConfig implements ConfigProvider {
         list.add(new ItemPreset("Bestiák Bájitala", "minecraft:paper", 7009, 0, 3600, 0, 0, 1, 0));
         list.add(new ItemPreset("Gyógyítók Bájitala", "minecraft:paper", 7010, 0, 3600, 0, 0, 1, 0));
         list.add(new ItemPreset("☠ Csontváz Gyógyító Pálca", "minecraft:blaze_rod", 11221, 14, 200, 4, 30, 2,  0));
-
+        list.add(new ItemPreset("✦ Kék Allay Pálca ✦", "minecraft:paper", 560, 12, 900, 1, 15, 2 ,0));
+        list.add(new ItemPreset("✚ Rózsaszín Allay Pálca ✚", "minecraft:paper", 561, 16, 200, 12, 32, 2 ,0));
+        list.add(new ItemPreset("✦ Lila Allay Pálca ✦", "minecraft:blaze_rod", 10832, 0, 0, 1, 15, 2 ,0));
         ItemPreset endStaff = new ItemPreset("End Staff", "minecraft:blaze_rod", 10823, 12, 40, 1, 14, 2, 2);
         endStaff.spawnsClone = true;
         endStaff.cloneExpiryTicks = 200;
