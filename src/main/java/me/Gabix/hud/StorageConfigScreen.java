@@ -316,7 +316,9 @@ public class StorageConfigScreen extends Screen {
                     addEntry(new FireOverlayEntry(config));
                     addEntry(new MotionBlurEntry(config));
                     addEntry(new MotionBlurStrengthEntry(config));
+                    addEntry(new HintEntry("§8Erősség: kisebb = alig látszik, nagyobb = erősebben elkenődik. Alap: 0.70 (közepes)."));
                     addEntry(new MotionBlurSamplesEntry(config));
+                    addEntry(new HintEntry("§8Minták: több = simább, de lassabb. kevesebb = gyorsabb, szaggatottabb. Alap: 7."));
                     addEntry(new SectionHeader("Title / HUD effektek", 0xFF60C0FF));
                     addEntry(new HidePuaTitleSubtitleEntry(config));
                 }
@@ -1402,12 +1404,22 @@ public class StorageConfigScreen extends Screen {
         }
         @Override protected void updateMessage() {
             float v = (float) (this.value * 0.9);
-            this.setMessage(Text.literal("§e" + String.format(java.util.Locale.ROOT, "%.2f", v)));
+            this.setMessage(Text.literal("§e" + String.format(java.util.Locale.ROOT, "%.2f", v)
+                    + " §7(" + strengthLabel(v) + ")"));
         }
         @Override protected void applyValue() {
             float v = (float) Math.max(0.0, Math.min(0.9, this.value * 0.9));
             config.motionBlurStrength = v;
         }
+    }
+
+    /** A csúszka mellé írt rövid besorolás, hogy lásd, merre erősödik. */
+    private static String strengthLabel(float v) {
+        if (v < 0.15f) return "alig látszik";
+        if (v < 0.35f) return "gyenge";
+        if (v < 0.55f) return "közepes";
+        if (v < 0.75f) return "erős";
+        return "nagyon erős";
     }
 
     private static class MotionBlurSamplesSlider extends SliderWidget {
@@ -1419,11 +1431,19 @@ public class StorageConfigScreen extends Screen {
         }
         @Override protected void updateMessage() {
             int v = 4 + (int) Math.round(this.value * 28);
-            this.setMessage(Text.literal("§e" + v));
+            this.setMessage(Text.literal("§e" + v + " §7(" + samplesLabel(v) + ")"));
         }
         @Override protected void applyValue() {
             config.motionBlurSamples = Math.max(4, Math.min(32, 4 + (int) Math.round(this.value * 28)));
         }
+    }
+
+    /** A mintaszám besorolása: kevés = gyorsabb, de szaggatottabb. */
+    private static String samplesLabel(int v) {
+        if (v <= 6) return "gyors, szaggatott";
+        if (v <= 12) return "kiegyensúlyozott";
+        if (v <= 20) return "sima";
+        return "nagyon sima, lassabb";
     }
 
     private static class RenderScaleSlider extends SliderWidget {
