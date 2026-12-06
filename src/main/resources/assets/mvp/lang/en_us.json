@@ -1,0 +1,14 @@
+{
+  "key.mvp.record": "Start / stop recording",
+  "key.mvp.openConfig": "Open config",
+  "key.mvp.resetCooldown": "Reset cooldown",
+  "key.mvp.toggleReadyTitle": "Toggle ready title",
+  "key.mvp.motionBlur": "Motion blur on / off",
+  "key.mvp.noRender": "3D rendering on / off",
+  "key.mvp.noRenderInactive": "NoRender when inactive",
+  "key.mvp.dev.actionbar": "Dump raw actionbar",
+  "key.mvp.dev.bossbar": "Dump boss bar name",
+  "key.mvp.dev.itemInfo": "Show item info",
+  "key.mvp.dev.leaderboard": "Dump leaderboard",
+  "key.mvp.dev.tablist": "Dump tab list header"
+}

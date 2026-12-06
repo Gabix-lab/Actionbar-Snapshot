@@ -44,14 +44,14 @@ public class HudPositionEditorScreen extends Screen {
     }
 
     public HudPositionEditorScreen(StorageConfig config, Screen parent) {
-        super(Text.literal("HUD Szerkesztő"));
+        super(Text.literal(me.Gabix.core.Translation.tr("HUD Szerkesztő")));
         this.config = config;
         this.parent = parent;
     }
 
     @Override
     protected void init() {
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("Kész & Mentés"), button -> {
+        this.addDrawableChild(ButtonWidget.builder(Text.literal(me.Gabix.core.Translation.tr("Kész & Mentés")), button -> {
             StorageConfigSaver.saveNow(this.config);
             if (this.client != null) {
                 this.client.setScreen(this.parent);

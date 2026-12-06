@@ -3,6 +3,7 @@ package me.Gabix.hud;
 import me.Gabix.core.MinecraftSettingsApplier;
 import me.Gabix.core.StorageConfig;
 import me.Gabix.core.StorageConfigSaver;
+import me.Gabix.core.Translation;
 import me.Gabix.developer.DevAccess;
 import me.Gabix.fireoverlay.screen.FireOverlayConfigScreen;
 //? if >=1.20 {
@@ -45,6 +46,7 @@ public class StorageConfigScreen extends Screen {
         GENERAL("Általános", 0xFFFFD060),
         PERFORMANCE("Teljesítmény", 0xFFFF9040),
         VISUAL("Vizuális", 0xFFD060FF),
+        RECORDING("Felvétel", 0xFFFF5050),
         DEVELOPER("Developer", 0xFFFF4040);
 
         final String name;
@@ -71,6 +73,12 @@ public class StorageConfigScreen extends Screen {
         return list;
     }
 
+    /** Tabs share the width, so five of them still fit a narrow window. */
+    private int tabWidth(int count) {
+        int available = Math.max(60, width - 24);
+        return Math.min(TAB_WIDTH, available / Math.max(1, count));
+    }
+
     @Override
     protected void init() {
         if (config.hideBlockTextures) blockTexturesUnlocked = true;
@@ -83,12 +91,12 @@ public class StorageConfigScreen extends Screen {
 
         int bottomY = height - 26;
         addDrawableChild(ButtonWidget.builder(
-                Text.literal("§bHUD Elemek Áthelyezése"),
+                Text.literal(Translation.tr("§bHUD Elemek Áthelyezése")),
                 b -> { if (client != null) client.setScreen(new HudPositionEditorScreen(config, this)); }
         ).dimensions(width / 2 - 155, bottomY, 150, 20).build());
 
         addDrawableChild(ButtonWidget.builder(
-                Text.literal("§cBezárás"),
+                Text.literal(Translation.tr("§cBezárás")),
                 b -> { StorageConfigSaver.saveNow(config); close(); }
         ).dimensions(width / 2 + 5, bottomY, 150, 20).build());
     }
@@ -149,13 +157,14 @@ public class StorageConfigScreen extends Screen {
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         List<Category> visible = visibleCategories();
-        int total = TAB_WIDTH * visible.size();
+        int tw = tabWidth(visible.size());
+        int total = tw * visible.size();
         int startX = (width - total) / 2;
 
         if (button == 0 && mouseY >= TAB_Y && mouseY <= TAB_Y + TAB_HEIGHT) {
             for (int i = 0; i < visible.size(); i++) {
-                int tx = startX + i * TAB_WIDTH;
-                if (mouseX >= tx && mouseX <= tx + TAB_WIDTH - 2) {
+                int tx = startX + i * tw;
+                if (mouseX >= tx && mouseX <= tx + tw - 2) {
                     switchCategory(visible.get(i));
                     return true;
                 }
@@ -225,6 +234,28 @@ public class StorageConfigScreen extends Screen {
                 .dimensions(0, 0, w, 18).build();
     }
 
+    /** Recording key name and start/stop access for the config tab. */
+    public static final class RecordingKeyNames {
+        private RecordingKeyNames() {
+        }
+
+        public static String primary() {
+            try {
+                var binding = me.Gabix.recording.RecordingMod.getRecordKey();
+                if (binding != null) {
+                    String name = binding.getBoundKeyLocalizedText().getString();
+                    if (name != null && !name.isEmpty()) return name;
+                }
+            } catch (Throwable ignored) {
+            }
+            return "F9";
+        }
+
+        public static void toggle() {
+            me.Gabix.recording.RecordingMod.toggleNow();
+        }
+    }
+
     //? if >=1.20 {
     /*@Override
     public void render(DrawContext m, int mx, int my, float d) {
@@ -236,27 +267,28 @@ public class StorageConfigScreen extends Screen {
         GuiCompat.drawCenteredText(textRenderer, m, title, width / 2, 8, 0xFFFFFF);
 
         List<Category> visible = visibleCategories();
-        int total = TAB_WIDTH * visible.size();
+        int tw = tabWidth(visible.size());
+        int total = tw * visible.size();
         int startX = (width - total) / 2;
 
         for (int i = 0; i < visible.size(); i++) {
             Category cat = visible.get(i);
             boolean active = (cat == currentCategory);
-            boolean hovered = !active && mx >= startX + i * TAB_WIDTH && mx <= startX + (i + 1) * TAB_WIDTH - 2
+            boolean hovered = !active && mx >= startX + i * tw && mx <= startX + (i + 1) * tw - 2
                     && my >= TAB_Y && my <= TAB_Y + TAB_HEIGHT;
-            int tx = startX + i * TAB_WIDTH;
+            int tx = startX + i * tw;
 
             int bgColor = active ? 0x66000000 : (hovered ? 0x44FFFFFF : 0x22000000);
-            GuiCompat.fill(m, tx, TAB_Y, tx + TAB_WIDTH - 2, TAB_Y + TAB_HEIGHT, bgColor);
-            GuiCompat.fill(m, tx, TAB_Y, tx + TAB_WIDTH - 2, TAB_Y + 1, 0x44FFFFFF);
+            GuiCompat.fill(m, tx, TAB_Y, tx + tw - 2, TAB_Y + TAB_HEIGHT, bgColor);
+            GuiCompat.fill(m, tx, TAB_Y, tx + tw - 2, TAB_Y + 1, 0x44FFFFFF);
 
             String text = (active ? "§l" : "") + cat.name;
             int color = active ? cat.accent : (hovered ? 0xFFFFFF : 0xAAAAAA);
-            int tw = textRenderer.getWidth(text);
-            GuiCompat.drawText(textRenderer, m, Text.literal(text), tx + (TAB_WIDTH - 2 - tw) / 2, TAB_Y + (TAB_HEIGHT - 8) / 2, color);
+            int textWidth = textRenderer.getWidth(text);
+            GuiCompat.drawText(textRenderer, m, Text.literal(text), tx + (tw - 2 - textWidth) / 2, TAB_Y + (TAB_HEIGHT - 8) / 2, color);
 
             if (active) {
-                GuiCompat.fill(m, tx, TAB_Y + TAB_HEIGHT, tx + TAB_WIDTH - 2, TAB_Y + TAB_HEIGHT + 2, cat.accent | 0xFF000000);
+                GuiCompat.fill(m, tx, TAB_Y + TAB_HEIGHT, tx + tw - 2, TAB_Y + TAB_HEIGHT + 2, cat.accent | 0xFF000000);
             }
         }
     }
@@ -322,7 +354,19 @@ public class StorageConfigScreen extends Screen {
                     addEntry(new SectionHeader("Title / HUD effektek", 0xFF60C0FF));
                     addEntry(new HidePuaTitleSubtitleEntry(config));
                 }
-                case DEVELOPER -> {
+                case RECORDING -> {
+                    addEntry(new SectionHeader("Felvétel", 0xFFFF5050));
+                    addEntry(new RecordingKeyHintEntry());
+                    addEntry(new RecordingQualityEntry(config));
+                    addEntry(new RecordingFpsEntry(config));
+                    addEntry(new RecordingJpegEntry(config));
+                    addEntry(new RecordingIndicatorEntry(config));
+                    addEntry(new SectionHeader("Mentés", 0xFFFFA040));
+                    addEntry(new RecordingFolderEntry(config));
+                    addEntry(new RecordingOpenFolderEntry(config));
+                    addEntry(new RecordingStatusEntry(config));
+                }
+        case DEVELOPER -> {
                     addEntry(new SectionHeader("Fejlesztői eszközök", 0xFFFF4040));
                     addEntry(new DevToolsMasterEntry(config));
 
@@ -352,6 +396,197 @@ public class StorageConfigScreen extends Screen {
                         addEntry(new EmptyEntry("Nincsenek item presetek"));
                     }
                 }
+            }
+        }
+
+        private class RecordingKeyHintEntry extends BaseEntry {
+            RecordingKeyHintEntry() {
+            }
+
+            //? if >=1.20 {
+            /*@Override
+            public void render(DrawContext m, int i, int y, int x, int w, int h, int mx, int my, boolean hov, float d) {
+            *///?} else {
+            @Override
+            public void render(MatrixStack m, int i, int y, int x, int w, int h, int mx, int my, boolean hov, float d) {
+            //?}
+                fillBg(m, x, y, w, h, 0x44AA2222);
+                label(m, "§c§lREC §r§7- §f" + RecordingKeyNames.primary(), x + 10, y + 5);
+                label(m, "§8start / stop", x + w - 96, y + 5);
+            }
+        }
+
+        private class RecordingQualityEntry extends BaseEntry {
+            private final RecordingQualitySlider slider;
+            RecordingQualityEntry(StorageConfig c) {
+                slider = new RecordingQualitySlider(0, 0, 140, 18, c);
+                children.add(slider); selectables.add(slider);
+            }
+            @Override public boolean mouseClicked(double mx, double my, int b) { return slider.mouseClicked(mx, my, b); }
+            @Override public boolean mouseDragged(double mx, double my, int b, double dx, double dy) { return slider.mouseDragged(mx, my, b, dx, dy); }
+            @Override public boolean mouseReleased(double mx, double my, int b) {
+                boolean r = slider.mouseReleased(mx, my, b); StorageConfigSaver.requestSave(config); return r;
+            }
+            //? if >=1.20 {
+            /*@Override
+            public void render(DrawContext m, int i, int y, int x, int w, int h, int mx, int my, boolean hov, float d) {
+            *///?} else {
+            @Override
+            public void render(MatrixStack m, int i, int y, int x, int w, int h, int mx, int my, boolean hov, float d) {
+            //?}
+                fillBg(m, x, y, w, h, 0x44AA2222);
+                label(m, "§cQuality", x + 10, y + 5);
+                slider.setX(x + w - 148); slider.setY(y + 1); GuiCompat.renderWidget(slider, m, mx, my, d);
+            }
+        }
+
+        private class RecordingFpsEntry extends BaseEntry {
+            private final RecordingFpsSlider slider;
+            RecordingFpsEntry(StorageConfig c) {
+                slider = new RecordingFpsSlider(0, 0, 140, 18, c);
+                children.add(slider); selectables.add(slider);
+            }
+            @Override public boolean mouseClicked(double mx, double my, int b) { return slider.mouseClicked(mx, my, b); }
+            @Override public boolean mouseDragged(double mx, double my, int b, double dx, double dy) { return slider.mouseDragged(mx, my, b, dx, dy); }
+            @Override public boolean mouseReleased(double mx, double my, int b) {
+                boolean r = slider.mouseReleased(mx, my, b); StorageConfigSaver.requestSave(config); return r;
+            }
+            //? if >=1.20 {
+            /*@Override
+            public void render(DrawContext m, int i, int y, int x, int w, int h, int mx, int my, boolean hov, float d) {
+            *///?} else {
+            @Override
+            public void render(MatrixStack m, int i, int y, int x, int w, int h, int mx, int my, boolean hov, float d) {
+            //?}
+                fillBg(m, x, y, w, h, 0x44AA2222);
+                label(m, "§cFrames per second", x + 10, y + 5);
+                slider.setX(x + w - 148); slider.setY(y + 1); GuiCompat.renderWidget(slider, m, mx, my, d);
+            }
+        }
+
+        private class RecordingJpegEntry extends BaseEntry {
+            private final RecordingJpegSlider slider;
+            RecordingJpegEntry(StorageConfig c) {
+                slider = new RecordingJpegSlider(0, 0, 140, 18, c);
+                children.add(slider); selectables.add(slider);
+            }
+            @Override public boolean mouseClicked(double mx, double my, int b) { return slider.mouseClicked(mx, my, b); }
+            @Override public boolean mouseDragged(double mx, double my, int b, double dx, double dy) { return slider.mouseDragged(mx, my, b, dx, dy); }
+            @Override public boolean mouseReleased(double mx, double my, int b) {
+                boolean r = slider.mouseReleased(mx, my, b); StorageConfigSaver.requestSave(config); return r;
+            }
+            //? if >=1.20 {
+            /*@Override
+            public void render(DrawContext m, int i, int y, int x, int w, int h, int mx, int my, boolean hov, float d) {
+            *///?} else {
+            @Override
+            public void render(MatrixStack m, int i, int y, int x, int w, int h, int mx, int my, boolean hov, float d) {
+            //?}
+                fillBg(m, x, y, w, h, 0x44AA2222);
+                label(m, "§cImage quality", x + 10, y + 5);
+                slider.setX(x + w - 148); slider.setY(y + 1); GuiCompat.renderWidget(slider, m, mx, my, d);
+            }
+        }
+
+        private class RecordingIndicatorEntry extends BaseEntry {
+            private final ButtonWidget toggle;
+            RecordingIndicatorEntry(StorageConfig c) {
+                toggle = track(toggleButton(50,
+                        () -> c.recordingShowIndicator,
+                        v -> { c.recordingShowIndicator = v; StorageConfigSaver.requestSave(c); },
+                        "§aON", "§cOFF"));
+            }
+            //? if >=1.20 {
+            /*@Override
+            public void render(DrawContext m, int i, int y, int x, int w, int h, int mx, int my, boolean hov, float d) {
+            *///?} else {
+            @Override
+            public void render(MatrixStack m, int i, int y, int x, int w, int h, int mx, int my, boolean hov, float d) {
+            //?}
+                fillBg(m, x, y, w, h, 0x44AA2222);
+                label(m, "§cShow REC indicator", x + 10, y + 5);
+                toggle.setX(x + w - 60); toggle.setY(y + 1); GuiCompat.renderWidget(toggle, m, mx, my, d);
+            }
+        }
+
+        private class RecordingFolderEntry extends BaseEntry {
+            private final TextFieldWidget field;
+            RecordingFolderEntry(StorageConfig c) {
+                field = new TextFieldWidget(StorageConfigScreen.this.textRenderer, 0, 0, 200, 16,
+                        Text.literal("Folder"));
+                field.setMaxLength(200);
+                field.setText(c.recordingFolder == null ? "recordings" : c.recordingFolder);
+                field.setChangedListener(t -> {
+                    String value = t == null ? "" : t.trim();
+                    c.recordingFolder = value.isEmpty() ? "recordings" : value;
+                    StorageConfigSaver.requestSave(c);
+                });
+                children.add(field);
+            }
+            //? if >=1.20 {
+            /*@Override
+            public void render(DrawContext m, int i, int y, int x, int w, int h, int mx, int my, boolean hov, float d) {
+            *///?} else {
+            @Override
+            public void render(MatrixStack m, int i, int y, int x, int w, int h, int mx, int my, boolean hov, float d) {
+            //?}
+                fillBg(m, x, y, w, h, 0x44AA2222);
+                label(m, "§cFolder", x + 10, y + 5);
+                field.setX(x + 70); field.setY(y + 1); GuiCompat.renderWidget(field, m, mx, my, d);
+            }
+            @Override public boolean mouseClicked(double mx, double my, int b) {
+                return field.mouseClicked(mx, my, b) || super.mouseClicked(mx, my, b);
+            }
+            @Override public boolean keyPressed(int k, int s, int mo) {
+                return field.keyPressed(k, s, mo) || super.keyPressed(k, s, mo);
+            }
+            @Override public boolean charTyped(char ch, int mo) {
+                return field.charTyped(ch, mo) || super.charTyped(ch, mo);
+            }
+        }
+
+        private class RecordingOpenFolderEntry extends BaseEntry {
+            private final ButtonWidget open;
+            RecordingOpenFolderEntry(StorageConfig c) {
+                open = track(ButtonWidget.builder(Text.literal(Translation.tr("§aOpen folder")), b -> {
+                    java.io.File folder = me.Gabix.recording.RecordingMod.resolveFolder(c);
+                    if (!folder.exists()) folder.mkdirs();
+                    me.Gabix.recording.RecordingMod.openFolder(folder);
+                }).dimensions(0, 0, 130, 18).build());
+            }
+            //? if >=1.20 {
+            /*@Override
+            public void render(DrawContext m, int i, int y, int x, int w, int h, int mx, int my, boolean hov, float d) {
+            *///?} else {
+            @Override
+            public void render(MatrixStack m, int i, int y, int x, int w, int h, int mx, int my, boolean hov, float d) {
+            //?}
+                fillBg(m, x, y, w, h, 0x44AA2222);
+                label(m, "§cRecordings", x + 10, y + 5);
+                open.setX(x + w - 140); open.setY(y + 1); GuiCompat.renderWidget(open, m, mx, my, d);
+            }
+        }
+
+        private class RecordingStatusEntry extends BaseEntry {
+            private final ButtonWidget toggleBtn;
+            RecordingStatusEntry(StorageConfig c) {
+                toggleBtn = track(ButtonWidget.builder(Text.literal(Translation.tr("§cStart / stop")), b ->
+                        RecordingKeyNames.toggle()).dimensions(0, 0, 130, 18).build());
+            }
+            //? if >=1.20 {
+            /*@Override
+            public void render(DrawContext m, int i, int y, int x, int w, int h, int mx, int my, boolean hov, float d) {
+            *///?} else {
+            @Override
+            public void render(MatrixStack m, int i, int y, int x, int w, int h, int mx, int my, boolean hov, float d) {
+            //?}
+                fillBg(m, x, y, w, h, 0x44AA2222);
+                boolean active = me.Gabix.recording.ScreenRecorder.isActive();
+                String status = active
+                        ? "§c● Recording §7" + (me.Gabix.recording.ScreenRecorder.getElapsedMs() / 1000L) + "s"
+                        : "§7Idle";
+                label(m, status, x + 10, y + 5);
+                toggleBtn.setX(x + w - 140); toggleBtn.setY(y + 1); GuiCompat.renderWidget(toggleBtn, m, mx, my, d);
             }
         }
 
@@ -1150,7 +1385,7 @@ public class StorageConfigScreen extends Screen {
             FireOverlayEntry(StorageConfig c) {
                 toggle = track(toggleButton(36,
                         () -> c.hideFireOverlay, v -> { c.hideFireOverlay = v; StorageConfigSaver.requestSave(c); }, "§aBE", "§cKI"));
-                cfgBtn = track(ButtonWidget.builder(Text.literal("§eBeállítás"), b -> {
+                cfgBtn = track(ButtonWidget.builder(Text.literal(Translation.tr("§eBeállítás")), b -> {
                     if (StorageConfigScreen.this.client != null)
                         StorageConfigScreen.this.client.setScreen(
                                 new FireOverlayConfigScreen(c, StorageConfigScreen.this));
@@ -1273,7 +1508,7 @@ public class StorageConfigScreen extends Screen {
             private final ButtonWidget applyBtn;
             McSettingsApplyEntry(StorageConfig c) {
                 applyBtn = track(ButtonWidget.builder(
-                        Text.literal("§aAlkalmazás"),
+                        Text.literal(Translation.tr("§aAlkalmazás")),
                         b -> StorageConfigScreen.this.applyMcSettings()
                 ).dimensions(0, 0, 130, 18).build());
             }
@@ -1444,6 +1679,64 @@ public class StorageConfigScreen extends Screen {
         if (v <= 12) return "kiegyensúlyozott";
         if (v <= 20) return "sima";
         return "nagyon sima, lassabb";
+    }
+
+    /** Recording resolution preset: 480p, 720p, 1080p, native, plus the resulting pixels. */
+    private static class RecordingQualitySlider extends SliderWidget {
+        private final StorageConfig config;
+        RecordingQualitySlider(int x, int y, int w, int h, StorageConfig c) {
+            super(x, y, w, h, Text.empty(), Math.max(0, Math.min(3, c.recordingQuality)) / 3.0);
+            this.config = c;
+            this.updateMessage();
+        }
+        @Override protected void updateMessage() {
+            int idx = (int) Math.round(this.value * 3);
+            String size = "";
+            try {
+                var client = net.minecraft.client.MinecraftClient.getInstance();
+                if (client != null && client.getWindow() != null) {
+                    size = " §7" + me.Gabix.recording.ScreenRecorder.describeTarget(idx,
+                            client.getWindow().getFramebufferWidth(), client.getWindow().getFramebufferHeight());
+                }
+            } catch (Throwable ignored) {
+            }
+            this.setMessage(Text.literal("§e" + me.Gabix.recording.ScreenRecorder.qualityName(idx) + size));
+        }
+        @Override protected void applyValue() {
+            config.recordingQuality = Math.max(0, Math.min(3, (int) Math.round(this.value * 3)));
+        }
+    }
+
+    private static class RecordingFpsSlider extends SliderWidget {
+        private final StorageConfig config;
+        RecordingFpsSlider(int x, int y, int w, int h, StorageConfig c) {
+            super(x, y, w, h, Text.empty(), (Math.max(10, Math.min(120, c.recordingFps)) - 10) / 110.0);
+            this.config = c;
+            this.updateMessage();
+        }
+        @Override protected void updateMessage() {
+            int fps = 10 + (int) Math.round(this.value * 110);
+            this.setMessage(Text.literal("§e" + fps + " §7fps"));
+        }
+        @Override protected void applyValue() {
+            config.recordingFps = Math.max(10, Math.min(120, 10 + (int) Math.round(this.value * 110)));
+        }
+    }
+
+    private static class RecordingJpegSlider extends SliderWidget {
+        private final StorageConfig config;
+        RecordingJpegSlider(int x, int y, int w, int h, StorageConfig c) {
+            super(x, y, w, h, Text.empty(), (Math.max(30, Math.min(100, c.recordingJpegQuality)) - 30) / 70.0);
+            this.config = c;
+            this.updateMessage();
+        }
+        @Override protected void updateMessage() {
+            int q = 30 + (int) Math.round(this.value * 70);
+            this.setMessage(Text.literal("§e" + q + "%"));
+        }
+        @Override protected void applyValue() {
+            config.recordingJpegQuality = Math.max(30, Math.min(100, 30 + (int) Math.round(this.value * 70)));
+        }
     }
 
     private static class RenderScaleSlider extends SliderWidget {

@@ -131,7 +131,7 @@ public class ActionbarStorageClient implements ClientModInitializer {
         });
 
         KeyBinding configKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-                "Actionbar Config Megnyitása", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, "MVP Mod"));
+                "key.mvp.openConfig", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, "MVP Mod"));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (client.player == null) return;

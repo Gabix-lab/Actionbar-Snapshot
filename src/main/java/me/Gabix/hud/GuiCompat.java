@@ -1,5 +1,6 @@
 package me.Gabix.hud;
 
+import me.Gabix.core.Translation;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.widget.ClickableWidget;
 import net.minecraft.text.Text;
@@ -14,6 +15,10 @@ import net.minecraft.client.util.math.MatrixStack;
  * Small version bridge for the GUI drawing API.
  * 1.19.4 takes a MatrixStack, while 1.20+ takes a DrawContext.
  * Only one overload of each method exists per Minecraft version.
+ *
+ * <p>Text goes through {@link Translation} here, which is the single place all
+ * config labels and hints pass through, so the English translation covers the
+ * whole interface without duplicating every screen.</p>
  */
 public final class GuiCompat {
     private GuiCompat() {
@@ -25,19 +30,19 @@ public final class GuiCompat {
     }
 
     public static void drawText(TextRenderer textRenderer, DrawContext context, String text, int x, int y, int color) {
-        context.drawTextWithShadow(textRenderer, text, x, y, color);
+        context.drawTextWithShadow(textRenderer, Translation.tr(text), x, y, color);
     }
 
     public static void drawText(TextRenderer textRenderer, DrawContext context, Text text, int x, int y, int color) {
-        context.drawTextWithShadow(textRenderer, text, x, y, color);
+        context.drawTextWithShadow(textRenderer, translate(text), x, y, color);
     }
 
     public static void drawCenteredText(TextRenderer textRenderer, DrawContext context, String text, int x, int y, int color) {
-        context.drawCenteredTextWithShadow(textRenderer, text, x, y, color);
+        context.drawCenteredTextWithShadow(textRenderer, Translation.tr(text), x, y, color);
     }
 
     public static void drawCenteredText(TextRenderer textRenderer, DrawContext context, Text text, int x, int y, int color) {
-        context.drawCenteredTextWithShadow(textRenderer, text, x, y, color);
+        context.drawCenteredTextWithShadow(textRenderer, translate(text), x, y, color);
     }
 
     public static void renderWidget(ClickableWidget widget, DrawContext context, int mouseX, int mouseY, float delta) {
@@ -49,23 +54,30 @@ public final class GuiCompat {
     }
 
     public static void drawText(TextRenderer textRenderer, MatrixStack matrices, String text, int x, int y, int color) {
-        textRenderer.drawWithShadow(matrices, text, x, y, color);
+        textRenderer.drawWithShadow(matrices, Translation.tr(text), x, y, color);
     }
 
     public static void drawText(TextRenderer textRenderer, MatrixStack matrices, Text text, int x, int y, int color) {
-        textRenderer.drawWithShadow(matrices, text, x, y, color);
+        textRenderer.drawWithShadow(matrices, translate(text), x, y, color);
     }
 
     public static void drawCenteredText(TextRenderer textRenderer, MatrixStack matrices, String text, int x, int y, int color) {
-        DrawableHelper.drawCenteredTextWithShadow(matrices, textRenderer, text, x, y, color);
+        DrawableHelper.drawCenteredTextWithShadow(matrices, textRenderer, Translation.tr(text), x, y, color);
     }
 
     public static void drawCenteredText(TextRenderer textRenderer, MatrixStack matrices, Text text, int x, int y, int color) {
-        DrawableHelper.drawCenteredTextWithShadow(matrices, textRenderer, text, x, y, color);
+        DrawableHelper.drawCenteredTextWithShadow(matrices, textRenderer, translate(text), x, y, color);
     }
 
     public static void renderWidget(ClickableWidget widget, MatrixStack matrices, int mouseX, int mouseY, float delta) {
         widget.render(matrices, mouseX, mouseY, delta);
     }
     //?}
+
+    private static Text translate(Text text) {
+        if (text == null) return null;
+        String raw = text.getString();
+        String translated = Translation.tr(raw);
+        return translated.equals(raw) ? text : Text.literal(translated);
+    }
 }

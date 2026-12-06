@@ -29,7 +29,7 @@ public class NoRenderEngine implements WindowFocusListener {
             wasAutoEnabled = false;
             ClientPlayerEntity player = MinecraftClient.getInstance().player;
             if (player != null) {
-                player.sendMessage(Text.literal("§7[GabixMod] §fAblak aktív - 3D Renderelés §aBEKAPCSOLVA"), true);
+                player.sendMessage(Text.literal(me.Gabix.core.Translation.tr("§7[GabixMod] §fWindow active - 3D rendering §aENABLED")), true);
             }
         }
     }
@@ -42,7 +42,7 @@ public class NoRenderEngine implements WindowFocusListener {
             wasAutoEnabled = true;
             ClientPlayerEntity player = MinecraftClient.getInstance().player;
             if (player != null) {
-                player.sendMessage(Text.literal("§7[GabixMod] §fAblak inaktív - 3D Renderelés §cKIKAPCSOLVA"), true);
+                player.sendMessage(Text.literal(me.Gabix.core.Translation.tr("§7[GabixMod] §fWindow inactive - 3D rendering §cDISABLED")), true);
             }
         }
     }

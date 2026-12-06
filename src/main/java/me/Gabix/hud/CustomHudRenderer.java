@@ -69,7 +69,7 @@ public final class CustomHudRenderer {
     }
 
     private static void drawText(TextRenderer textRenderer, MatrixStack matrices, String text, int x, int y, int color) {
-        activeContext.drawTextWithShadow(textRenderer, text, x, y, color);
+        activeContext.drawTextWithShadow(textRenderer, me.Gabix.core.Translation.tr(text), x, y, color);
     }
 
     private static void drawItem(MatrixStack matrices, ItemStack stack, int x, int y) {
@@ -81,7 +81,7 @@ public final class CustomHudRenderer {
     }
     *///?} else {
     private static void drawText(TextRenderer textRenderer, MatrixStack matrices, String text, int x, int y, int color) {
-        textRenderer.drawWithShadow(matrices, text, x, y, color);
+        textRenderer.drawWithShadow(matrices, me.Gabix.core.Translation.tr(text), x, y, color);
     }
 
     private static void drawItem(MatrixStack matrices, ItemStack stack, int x, int y) {
@@ -120,6 +120,38 @@ public final class CustomHudRenderer {
         renderStatBoxes(matrices, client, player, config, textRenderer, globalTick);
         RECT_BATCH.flush(matrices);
         drawStatBoxTexts(matrices, textRenderer);
+
+        renderRecordingIndicator(matrices, textRenderer, config);
+    }
+
+    /** Red dot and elapsed time while a recording is running. */
+    private static void renderRecordingIndicator(MatrixStack matrices, TextRenderer textRenderer,
+                                                 StorageConfig config) {
+        if (!me.Gabix.recording.ScreenRecorder.isActive()) return;
+        if (!config.recordingShowIndicator) return;
+
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client == null || client.getWindow() == null) return;
+
+        // Top right corner: the HUD's own elements sit on the left, so the
+        // marker never covers them.
+        long elapsed = me.Gabix.recording.ScreenRecorder.getElapsedMs() / 1000L;
+        String time = String.format(java.util.Locale.ROOT, "%02d:%02d", elapsed / 60L, elapsed % 60L);
+        String label = "REC " + time;
+        int labelWidth = textRenderer.getWidth(label);
+        int boxWidth = labelWidth + 26;
+        int screenWidth = client.getWindow().getScaledWidth();
+
+        int x = screenWidth - boxWidth - 6;
+        int y = 6;
+
+        // Drawn through the HUD's own batch so it works on every MC version.
+        RECT_BATCH.reset();
+        RECT_BATCH.add(x, y - 3, x + boxWidth, y + 11, 0x88000000);
+        RECT_BATCH.add(x + 4, y + 1, x + 10, y + 7, 0xFFEE3333);
+        RECT_BATCH.flush(matrices);
+
+        drawText(textRenderer, matrices, "§f" + label, x + 14, y, 0xFFFFFF);
     }
 
     private static void renderInventoryHud(MatrixStack matrices, MinecraftClient client,

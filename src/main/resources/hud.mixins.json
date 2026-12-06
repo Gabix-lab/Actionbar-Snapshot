@@ -9,7 +9,8 @@
     "GameRendererMixin",
     "InGameHudMixin",
     "TitleMixin",
-    "ClientWorldMixin"
+    "ClientWorldMixin",
+    "ClickableWidgetMixin"
   ],
   "injectors": {
     "defaultRequire": 1

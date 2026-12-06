@@ -12,6 +12,6 @@ public class CooldownMod implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         resetCooldownKeyBinding = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-                "Cooldown Nullázása", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_SEMICOLON, "MVP Mod"));
+                "key.mvp.resetCooldown", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_SEMICOLON, "MVP Mod"));
     }
 }

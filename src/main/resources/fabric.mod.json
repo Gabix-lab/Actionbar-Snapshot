@@ -15,7 +15,8 @@
     ],
     "client": [
       "me.Gabix.core.ActionbarStorageClient",
-      "me.Gabix.renderscale.FabricRenderScaleEntrypoint"
+      "me.Gabix.renderscale.FabricRenderScaleEntrypoint",
+      "me.Gabix.recording.RecordingMod"
     ]
   },
   "mixins": [
@@ -30,7 +31,8 @@
     "soundreducer.mixins.json",
     "renderscale.mixins.json",
     "chunk.mixins.json",
-    "boss.mixins.json"
+    "boss.mixins.json",
+    "recording.mixins.json"
   ],
   "depends": {
     "fabricloader": ">=0.14.0",

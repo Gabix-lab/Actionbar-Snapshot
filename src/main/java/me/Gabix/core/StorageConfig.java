@@ -99,6 +99,17 @@ public class StorageConfig implements ConfigProvider {
     public boolean downscaleOnInactive = false;
     public int inactiveResolutionScale = 50;
 
+    /** Recording: 0 = 480p, 1 = 720p, 2 = 1080p, 3 = native. */
+    public int recordingQuality = 2;
+    /** Frames per second written to the file, 10..120. */
+    public int recordingFps = 60;
+    /** JPEG encoder quality, 30..100. */
+    public int recordingJpegQuality = 85;
+    /** Show the red REC marker with the elapsed time while recording. */
+    public boolean recordingShowIndicator = true;
+    /** Folder for the recordings, relative to the game directory when not absolute. */
+    public String recordingFolder = "recordings";
+
     public StorageConfig() {
         this.selectedBossNotification = "Ki";
         this.normalItems = createDefaultNormalItems();
@@ -275,6 +286,15 @@ public class StorageConfig implements ConfigProvider {
                 if (loaded.chunkFadeInSkipMs > 500) loaded.chunkFadeInSkipMs = 500;
 
                 if (loaded.customCharLabels == null) loaded.customCharLabels = new LinkedHashMap<>();
+
+                if (loaded.recordingQuality < 0) loaded.recordingQuality = 0;
+                if (loaded.recordingQuality > 3) loaded.recordingQuality = 3;
+                if (loaded.recordingFps < 10) loaded.recordingFps = 10;
+                if (loaded.recordingFps > 120) loaded.recordingFps = 120;
+                if (loaded.recordingJpegQuality < 30) loaded.recordingJpegQuality = 30;
+                if (loaded.recordingJpegQuality > 100) loaded.recordingJpegQuality = 100;
+                if (loaded.recordingFolder == null || loaded.recordingFolder.trim().isEmpty())
+                    loaded.recordingFolder = "recordings";
 
                 return loaded;
             }

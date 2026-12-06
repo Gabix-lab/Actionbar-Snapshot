@@ -109,6 +109,7 @@ public class ActionbarParser {
 
     private static Text parseLegacyText(String input) {
         if (input == null) return Text.empty();
+        input = me.Gabix.core.Translation.tr(input);
         MutableText result = Text.empty();
         Style currentStyle = Style.EMPTY;
         StringBuilder segment = new StringBuilder();

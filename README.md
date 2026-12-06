@@ -13,6 +13,7 @@ A mod az actionbar szövegéből, a HUD-ból és a bossbar-okból dolgozik: saj�
 ## Használat
 
 - **Jobb Shift** – a beállítóképernyő megnyitása játék közben.
+- **F9** – képernyőfelvétel indítása / leállítása (a billentyű átállítható a Controls menüben).
 - **K** – motion blur ki/be (a kapcsoló a config képernyőn is megvan, és mentődik). Az erősség és a mintaszám is állítható a config képernyőn.
 - A config a `config/ab-config.json` fájlba mentődik (a render scale beállítások a `config/renderscale.json`-ba).
 
@@ -25,6 +26,17 @@ Főbb funkciók a beállítóképernyőn:
 | Inaktív ablak | HUD/BossMonitor/chunk mesh szüneteltetése, némítás, render felbontás csökkentése, auto FPS limit |
 | Optimalizálás | FPS limit, chunk build budget (betöltéskor automatikusan emelkedik, ha van FPS tartalék), occlusion culling, chunk LOD, chunk fade-in |
 | Vizuális | block breaking részecskék, összes részecske, block textúrák, fire overlay elrejtése, motion blur |
+| Felvétel | felbontás (480p / 720p / 1080p / natív), FPS, JPEG minőség, REC jelzés, mentési mappa |
+
+### Felvétel
+
+A felvétel MJPEG AVI fájl: minden kocka önálló JPEG, ezért a fájl akkor is lejátszható, ha a játék menet közben lefagy. A rögzítés a render szálon csak a kész framebuffer kiolvasását végzi, a kicsinyítés és a JPEG kódolás háttérszálakon, párhuzamosan fut, így játék közben nem fogja vissza az FPS-t. Ha a kódolás lassabb, mint a képkocka-érkezés, a mod kockákat dob el a játék megakasztása helyett — a felvétel sosem lassítja a játékot.
+
+- Indítás/leállítás: **F9**, vagy a config **Felvétel** fülén a Start / stop gomb.
+- A hangot nem rögzíti (csak videó).
+- Ablak-átméretezéskor a felvétel leáll, mert az AVI fejléc fix felbontású.
+- Alapértelmezett mappa: `recordings` (a configban átállítható, abszolút útvonal is lehet).
+- A REC jelzés a bal felső sarokban mutatja az eltelt időt; kikapcsolható.
 
 ## Build
 

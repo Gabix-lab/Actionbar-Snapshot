@@ -13,7 +13,7 @@ public class BossMod implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         toggleContinuousKeyBinding = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-                "Kesz Felirat Mod Valtas", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_APOSTROPHE, "MVP Mod"));
+                "key.mvp.toggleReadyTitle", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_APOSTROPHE, "MVP Mod"));
         ClientTickEvents.END_CLIENT_TICK.register(BossMonitor::tick);
     }
 }

@@ -55,7 +55,7 @@ public class MotionBlurMod implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         toggleKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-                "MotionBlur ki/be",
+                "key.mvp.motionBlur",
                 InputUtil.Type.KEYSYM,
                 GLFW.GLFW_KEY_K,
                 "MotionBlur"

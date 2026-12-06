@@ -13,14 +13,14 @@ public class NoRenderMod implements ClientModInitializer {
         NoRenderEngine.init();
 
         KeyBinding toggle = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-                "3D Rendereles Ki/Be",
+                "key.mvp.noRender",
                 InputUtil.Type.KEYSYM,
                 GLFW.GLFW_KEY_F6,
                 "NoRender"
         ));
 
         KeyBinding toggleInactive = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-                "NoRender Ablak Inaktivnal",
+                "key.mvp.noRenderInactive",
                 InputUtil.Type.KEYSYM,
                 GLFW.GLFW_KEY_F8,
                 "NoRender"

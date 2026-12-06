@@ -33,7 +33,7 @@ public class FireOverlayConfigScreen extends Screen {
     private boolean dragging = false;
 
     public FireOverlayConfigScreen(StorageConfig config, Screen parent) {
-        super(Text.literal("Tűz Overlay Magasság"));
+        super(Text.literal(me.Gabix.core.Translation.tr("Tűz Overlay Magasság")));
         this.config = config;
         this.parent = parent;
     }
@@ -42,7 +42,7 @@ public class FireOverlayConfigScreen extends Screen {
     protected void init() {
         this.sliderX = this.width / 2 - SLIDER_WIDTH / 2;
 
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("Kész"), button -> {
+        this.addDrawableChild(ButtonWidget.builder(Text.literal(me.Gabix.core.Translation.tr("Kész")), button -> {
             if (this.client != null) {
                 this.client.setScreen(this.parent);
             }

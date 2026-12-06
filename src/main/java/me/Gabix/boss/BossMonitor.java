@@ -2,6 +2,7 @@ package me.Gabix.boss;
 
 import me.Gabix.boss.mixin.BossBarHudAccessor;
 import me.Gabix.core.ActionbarStorageClient;
+import me.Gabix.core.Translation;
 import me.Gabix.core.StorageConfig;
 import me.Gabix.core.StorageConfigSaver;
 import me.Gabix.hud.HudMod;
@@ -53,7 +54,7 @@ public class BossMonitor {
                 } else {
                     client.inGameHud.setTitleTicks(5, 20, 5);
                 }
-                client.inGameHud.setTitle(Text.literal("§a§l★ KÉSZ ★"));
+                client.inGameHud.setTitle(Text.literal(Translation.tr("§a§l★ KÉSZ ★")));
             }
         } else if (!isNowReady && wasDamageReady) {
             if (client.inGameHud != null) {
@@ -72,7 +73,7 @@ public class BossMonitor {
                     } else {
                         client.inGameHud.setTitleTicks(0, 20, 5);
                     }
-                    client.inGameHud.setTitle(Text.literal("§a§l★ KÉSZ ★"));
+                    client.inGameHud.setTitle(Text.literal(Translation.tr("§a§l★ KÉSZ ★")));
                 }
             } else {
                 wasDamageReady = false;
@@ -84,9 +85,9 @@ public class BossMonitor {
             }
             if (client.player != null) {
                 if (continuousTitle) {
-                    client.player.sendMessage(Text.literal("§a[Mod] Kész felirat: §eFolyamatosan a képernyőn marad"), false);
+                    client.player.sendMessage(Text.literal(Translation.tr("§a[Mod] Kész felirat: §eFolyamatosan a képernyőn marad")), false);
                 } else {
-                    client.player.sendMessage(Text.literal("§a[Mod] Kész felirat: §eCsak egyszer villan fel"), false);
+                    client.player.sendMessage(Text.literal(Translation.tr("§a[Mod] Kész felirat: §eCsak egyszer villan fel")), false);
                 }
             }
         }
@@ -163,8 +164,8 @@ public class BossMonitor {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client != null && client.inGameHud != null) {
             client.inGameHud.setTitleTicks(5, 20, 5);
-            client.inGameHud.setTitle(Text.literal("§d§lMÓD VÁLTVA"));
-            client.inGameHud.setSubtitle(Text.literal("§eProfil automatikusan átállítva: §b" + targetBoss));
+            client.inGameHud.setTitle(Text.literal(Translation.tr("§d§lMÓD VÁLTVA")));
+            client.inGameHud.setSubtitle(Text.literal(Translation.tr("§eProfile switched automatically: ") + "§b" + targetBoss));
         }
         StorageConfigSaver.requestSave(config);
     }
