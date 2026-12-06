@@ -26,17 +26,22 @@ Főbb funkciók a beállítóképernyőn:
 | Inaktív ablak | HUD/BossMonitor/chunk mesh szüneteltetése, némítás, render felbontás csökkentése, auto FPS limit |
 | Optimalizálás | FPS limit, chunk build budget (betöltéskor automatikusan emelkedik, ha van FPS tartalék), occlusion culling, chunk LOD, chunk fade-in |
 | Vizuális | block breaking részecskék, összes részecske, block textúrák, fire overlay elrejtése, motion blur |
-| Felvétel | felbontás (480p / 720p / 1080p / natív), FPS, JPEG minőség, REC jelzés, mentési mappa |
+| Felvétel | felbontás (480p / 720p / 1080p / natív), FPS, képminőség, REC jelzés, mentési mappa |
+
+Minden állítható sor bal szélén van egy **↺** gomb: az adott sort állítja vissza az alapértékére (a többi sor érintetlen marad).
 
 ### Felvétel
 
-A felvétel MJPEG AVI fájl: minden kocka önálló JPEG, ezért a fájl akkor is lejátszható, ha a játék menet közben lefagy. A rögzítés a render szálon csak a kész framebuffer kiolvasását végzi, a kicsinyítés és a JPEG kódolás háttérszálakon, párhuzamosan fut, így játék közben nem fogja vissza az FPS-t. Ha a kódolás lassabb, mint a képkocka-érkezés, a mod kockákat dob el a játék megakasztása helyett — a felvétel sosem lassítja a játékot.
+A felvétel **H.264 MP4** fájl, ezért a szokásos lejátszókkal (VLC, Windows, böngésző) is nyílik nála. A kockák időbélyeggel kerülnek a fájlba: a lejátszott videó sebessége mindig a valós időt követi, akkor is, ha a játék közben kockákat dobott el.
+
+A render szálon csak a kész framebuffer kiolvasása fut, méghozzá aszinkron: a kocka egy pixel-pack pufferbe másolódik, és a render szál két kockával később veszi át, amikor a GPU már rég végzett. A színkonverzió és a H.264 kódolás háttérszálakon, 10 kockás GOP-okban történik. Mérve 1080p-n a felvétel így kockánként ~0,5 ms-ba kerül a render szálon, és a játék frame-ideje felvétel közben gyakorlatilag nem változik. Ha a kódolás lassabb, mint a képkocka-érkezés, a mod kockákat dob el a játék megakasztása helyett — a felvétel sosem lassítja a játékot.
 
 - Indítás/leállítás: **F9**, vagy a config **Felvétel** fülén a Start / stop gomb.
 - A hangot nem rögzíti (csak videó).
-- Ablak-átméretezéskor a felvétel leáll, mert az AVI fejléc fix felbontású.
+- Ablak-átméretezéskor a felvétel leáll, mert a videó felbontása rögzítés közben fix.
 - Alapértelmezett mappa: `recordings` (a configban átállítható, abszolút útvonal is lehet).
-- A REC jelzés a bal felső sarokban mutatja az eltelt időt; kikapcsolható.
+- A REC jelzés a jobb felső sarokban mutatja az eltelt időt; kikapcsolható.
+- A felület szövege a játék nyelvét követi: magyar játéknál magyar, minden más nyelven angol.
 
 ## Build
 
