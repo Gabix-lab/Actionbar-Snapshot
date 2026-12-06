@@ -43,6 +43,12 @@ dependencies {
 
     modImplementation include(satinDependency)
     modImplementation "org.apiguardian:apiguardian-api:1.1.2"
+
+    // H.264 encoding and the MP4 container for the recorder. Pure Java, no
+    // native code, FreeBSD licensed. Regular `implementation` and not
+    // `include`: Loom leaves plain dependencies out of the mod jar, so the
+    // variants stay lean and the universal build adds the relocated copy.
+    implementation "org.jcodec:jcodec:0.2.5"
 }
 
 processResources {

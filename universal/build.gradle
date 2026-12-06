@@ -54,6 +54,11 @@ configurations {
         canBeResolved = true
         transitive = false
     }
+    jcodec {
+        canBeConsumed = false
+        canBeResolved = true
+        transitive = false
+    }
 }
 
 dependencies {
@@ -67,6 +72,7 @@ dependencies {
     satin1194 'io.github.ladysnake:satin:1.12.1'
     satin120 'io.github.ladysnake:satin:1.13.0'
     satin1201 'org.ladysnake:satin:1.14.0'
+    jcodec 'org.jcodec:jcodec:0.2.5'
 }
 
 java {
@@ -79,9 +85,9 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 def variants = [
-        [mc: '1.19.4', prefix: 'mvp_1194', variant: configurations.variant1194, satin: configurations.satin1194],
-        [mc: '1.20', prefix: 'mvp_120', variant: configurations.variant120, satin: configurations.satin120],
-        [mc: '1.20.1', prefix: 'mvp_1201', variant: configurations.variant1201, satin: configurations.satin1201]
+        [mc: '1.19.4', prefix: 'mvp_1194', variant: configurations.variant1194, satin: configurations.satin1194, jcodec: configurations.jcodec],
+        [mc: '1.20', prefix: 'mvp_120', variant: configurations.variant120, satin: configurations.satin120, jcodec: configurations.jcodec],
+        [mc: '1.20.1', prefix: 'mvp_1201', variant: configurations.variant1201, satin: configurations.satin1201, jcodec: configurations.jcodec]
 ]
 
 def partTasks = [:]
@@ -96,7 +102,7 @@ variants.each { variant ->
         configurations = []
         duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 
-        inputs.files(variant.variant, variant.satin)
+        inputs.files(variant.variant, variant.satin, variant.jcodec)
 
         from({ variant.variant.collect { zipTree(it) } }) {
             include '**/*.class'
@@ -107,9 +113,14 @@ variants.each { variant ->
             include 'ladysnake/satin/**/*.class'
             exclude 'module-info.class'
         }
+        from({ project.configurations.jcodec.collect { zipTree(it) } }) {
+            include 'org/jcodec/**/*.class'
+            exclude 'module-info.class'
+        }
 
         relocate 'me.Gabix', "${variant.prefix}.me.Gabix"
         relocate 'ladysnake.satin', "${variant.prefix}.ladysnake.satin"
+        relocate 'org.jcodec', "${variant.prefix}.org.jcodec"
     }
     partTasks[variant.prefix] = part
 }
@@ -120,7 +131,7 @@ def generateResources = tasks.register('generateUniversalResources') {
     group = 'build'
     description = 'Writes the universal fabric.mod.json, mixin configs and merged refmap.'
 
-    inputs.files(variants.collectMany { [it.variant, it.satin] })
+    inputs.files(variants.collectMany { [it.variant, it.satin, it.jcodec] })
     outputs.dir(generatedResources)
 
     doLast {

@@ -2,6 +2,7 @@ package me.Gabix.recording;
 
 import me.Gabix.core.ActionbarStorageClient;
 import me.Gabix.core.StorageConfig;
+import me.Gabix.core.Translation;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
@@ -61,10 +62,10 @@ public class RecordingMod implements ClientModInitializer {
             long frames = ScreenRecorder.getFramesWritten();
             if (file != null) {
                 client.inGameHud.getChatHud().addMessage(Text.literal(
-                        "§c§l[REC] §r§7Saved: §f" + file.getName()
-                                + " §7(" + frames + " frames)"));
+                        Translation.tr("§c§l[REC] §r§7Elmentve: §f" + file.getName()
+                                + " §7(" + frames + " kocka)")));
             } else {
-                client.inGameHud.getChatHud().addMessage(Text.literal("§c[REC] Recording stopped."));
+                client.inGameHud.getChatHud().addMessage(Text.literal(Translation.tr("§c[REC] A felvétel leállt.")));
             }
             return;
         }
@@ -78,14 +79,14 @@ public class RecordingMod implements ClientModInitializer {
 
         if (file == null) {
             client.inGameHud.getChatHud().addMessage(Text.literal(
-                    "§c[REC] Could not start recording. Check the folder in the config."));
+                    Translation.tr("§c[REC] A felvétel nem indult el. Ellenőrizd a mappát a beállításokban.")));
             return;
         }
 
         client.inGameHud.getChatHud().addMessage(Text.literal(
-                "§c§l[REC] §r§7Recording → §f" + file.getName()
+                Translation.tr("§c§l[REC] §r§7Felvétel → §f" + file.getName()
                         + " §7(" + ScreenRecorder.qualityName(config.recordingQuality)
-                        + ", " + config.recordingFps + " fps)"));
+                        + ", " + config.recordingFps + " fps)")));
     }
 
     /** Turns the configured folder into an absolute directory. */
