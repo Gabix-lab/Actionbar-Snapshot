@@ -86,8 +86,8 @@ public class MotionBlurMod implements ClientModInitializer {
                     needReset = false;
                 }
 
-                motionBlurEffect.setUniformValue("BlendFactor", 0.7f);
-                motionBlurEffect.setUniformValue("motionBlurSamples", 7);
+                motionBlurEffect.setUniformValue("BlendFactor", currentStrength());
+                motionBlurEffect.setUniformValue("motionBlurSamples", currentSamples());
                 motionBlurEffect.setUniformValue("useDepth", 1);
                 motionBlurEffect.setUniformValue("blurAlgorithm", 0);
 
@@ -156,6 +156,33 @@ public class MotionBlurMod implements ClientModInitializer {
         } catch (Exception e) {
             return false;
         }
+    }
+
+    private static float currentStrength() {
+        float fallback = 0.7f;
+        try {
+            StorageConfig config = ActionbarStorageClient.getConfig();
+            if (config == null) return fallback;
+            return clamp(config.motionBlurStrength, 0.0f, 0.9f);
+        } catch (Exception e) {
+            return fallback;
+        }
+    }
+
+    private static int currentSamples() {
+        int fallback = 7;
+        try {
+            StorageConfig config = ActionbarStorageClient.getConfig();
+            if (config == null) return fallback;
+            return Math.max(4, Math.min(32, config.motionBlurSamples));
+        } catch (Exception e) {
+            return fallback;
+        }
+    }
+
+    private static float clamp(float value, float min, float max) {
+        if (Float.isNaN(value)) return min;
+        return Math.max(min, Math.min(max, value));
     }
 
     /** Keybinddal átállított állapot mentése, hogy újraindítás után is megmaradjon. */

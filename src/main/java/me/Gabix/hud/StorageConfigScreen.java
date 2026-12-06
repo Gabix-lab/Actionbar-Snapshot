@@ -315,6 +315,8 @@ public class StorageConfigScreen extends Screen {
                     addEntry(new SectionHeader("Egyéb", 0xFFFF8040));
                     addEntry(new FireOverlayEntry(config));
                     addEntry(new MotionBlurEntry(config));
+                    addEntry(new MotionBlurStrengthEntry(config));
+                    addEntry(new MotionBlurSamplesEntry(config));
                     addEntry(new SectionHeader("Title / HUD effektek", 0xFF60C0FF));
                     addEntry(new HidePuaTitleSubtitleEntry(config));
                 }
@@ -1192,6 +1194,54 @@ public class StorageConfigScreen extends Screen {
             }
         }
 
+        private class MotionBlurStrengthEntry extends BaseEntry {
+            private final MotionBlurStrengthSlider slider;
+            MotionBlurStrengthEntry(StorageConfig c) {
+                slider = new MotionBlurStrengthSlider(0, 0, 140, 18, c);
+                children.add(slider); selectables.add(slider);
+            }
+            @Override public boolean mouseClicked(double mx, double my, int b) { return slider.mouseClicked(mx, my, b); }
+            @Override public boolean mouseDragged(double mx, double my, int b, double dx, double dy) { return slider.mouseDragged(mx, my, b, dx, dy); }
+            @Override public boolean mouseReleased(double mx, double my, int b) {
+                boolean r = slider.mouseReleased(mx, my, b); StorageConfigSaver.requestSave(config); return r;
+            }
+            //? if >=1.20 {
+            /*@Override
+            public void render(DrawContext m, int i, int y, int x, int w, int h, int mx, int my, boolean hov, float d) {
+            *///?} else {
+            @Override
+            public void render(MatrixStack m, int i, int y, int x, int w, int h, int mx, int my, boolean hov, float d) {
+            //?}
+                fillBg(m, x, y, w, h, 0x44704090);
+                label(m, "§5Erősség", x + 10, y + 5);
+                slider.setX(x + w - 148); slider.setY(y + 1); GuiCompat.renderWidget(slider, m, mx, my, d);
+            }
+        }
+
+        private class MotionBlurSamplesEntry extends BaseEntry {
+            private final MotionBlurSamplesSlider slider;
+            MotionBlurSamplesEntry(StorageConfig c) {
+                slider = new MotionBlurSamplesSlider(0, 0, 140, 18, c);
+                children.add(slider); selectables.add(slider);
+            }
+            @Override public boolean mouseClicked(double mx, double my, int b) { return slider.mouseClicked(mx, my, b); }
+            @Override public boolean mouseDragged(double mx, double my, int b, double dx, double dy) { return slider.mouseDragged(mx, my, b, dx, dy); }
+            @Override public boolean mouseReleased(double mx, double my, int b) {
+                boolean r = slider.mouseReleased(mx, my, b); StorageConfigSaver.requestSave(config); return r;
+            }
+            //? if >=1.20 {
+            /*@Override
+            public void render(DrawContext m, int i, int y, int x, int w, int h, int mx, int my, boolean hov, float d) {
+            *///?} else {
+            @Override
+            public void render(MatrixStack m, int i, int y, int x, int w, int h, int mx, int my, boolean hov, float d) {
+            //?}
+                fillBg(m, x, y, w, h, 0x44704090);
+                label(m, "§5Minták száma", x + 10, y + 5);
+                slider.setX(x + w - 148); slider.setY(y + 1); GuiCompat.renderWidget(slider, m, mx, my, d);
+            }
+        }
+
         private class HidePuaTitleSubtitleEntry extends BaseEntry {
             private final ButtonWidget btn;
             HidePuaTitleSubtitleEntry(StorageConfig c) {
@@ -1340,6 +1390,39 @@ public class StorageConfigScreen extends Screen {
                 int sw = StorageConfigScreen.this.textRenderer.getWidth(stats);
                 label(m, stats, x + w - sw - 8, y + 6, 0xCCCCCC);
             }
+        }
+    }
+
+    private static class MotionBlurStrengthSlider extends SliderWidget {
+        private final StorageConfig config;
+        MotionBlurStrengthSlider(int x, int y, int w, int h, StorageConfig c) {
+            super(x, y, w, h, Text.empty(), (Math.max(0.0f, Math.min(0.9f, c.motionBlurStrength))) / 0.9);
+            this.config = c;
+            this.updateMessage();
+        }
+        @Override protected void updateMessage() {
+            float v = (float) (this.value * 0.9);
+            this.setMessage(Text.literal("§e" + String.format(java.util.Locale.ROOT, "%.2f", v)));
+        }
+        @Override protected void applyValue() {
+            float v = (float) Math.max(0.0, Math.min(0.9, this.value * 0.9));
+            config.motionBlurStrength = v;
+        }
+    }
+
+    private static class MotionBlurSamplesSlider extends SliderWidget {
+        private final StorageConfig config;
+        MotionBlurSamplesSlider(int x, int y, int w, int h, StorageConfig c) {
+            super(x, y, w, h, Text.empty(), (Math.max(4, Math.min(32, c.motionBlurSamples)) - 4) / 28.0);
+            this.config = c;
+            this.updateMessage();
+        }
+        @Override protected void updateMessage() {
+            int v = 4 + (int) Math.round(this.value * 28);
+            this.setMessage(Text.literal("§e" + v));
+        }
+        @Override protected void applyValue() {
+            config.motionBlurSamples = Math.max(4, Math.min(32, 4 + (int) Math.round(this.value * 28)));
         }
     }
 

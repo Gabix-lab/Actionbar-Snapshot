@@ -86,6 +86,10 @@ public class StorageConfig implements ConfigProvider {
     public int totemY = 16;
     public float totemScale = 1.0f;
     public boolean motionBlurEnabled = false;
+    /** Erősség 0.0 - 0.9 között; 0.7 a régi fix érték. */
+    public float motionBlurStrength = 0.7f;
+    /** Minták száma 4 - 32 között; 7 a régi fix érték. */
+    public int motionBlurSamples = 7;
     public boolean offhandSlotEnabled = true;
     public int offhandX = 62;
     public int offhandY = 32;
@@ -100,6 +104,8 @@ public class StorageConfig implements ConfigProvider {
         this.normalItems = createDefaultNormalItems();
         this.leveledItems = createDefaultLeveledItems();
         this.motionBlurEnabled = false;
+        this.motionBlurStrength = 0.7f;
+        this.motionBlurSamples = 7;
     }
 
     @Override
