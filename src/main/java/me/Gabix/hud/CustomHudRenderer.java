@@ -2,6 +2,7 @@ package me.Gabix.hud;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import me.Gabix.cooldown.CloneManager;
+import me.Gabix.cooldown.Cooldowns;
 import me.Gabix.cooldown.CooldownTracker;
 import me.Gabix.cooldown.LidercSetTracker;
 import me.Gabix.core.ActionbarStorageClient;
@@ -551,7 +552,9 @@ public final class CustomHudRenderer {
 
         String key = settings.cooldownKey();
         int cloneCount = CloneManager.INSTANCE.getActiveClonesCount(key);
-        int cloneLimit = Math.max(1, settings.maxCharges());
+        int cloneLimit = settings.maxCharges() > 0
+                ? settings.maxCharges()
+                : Cooldowns.CLONE_MAX_CHARGES;
         CloneTextCache cache = CLONE_TEXT_CACHE[cacheIndex];
 
         if (cloneCount < cloneLimit) {

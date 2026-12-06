@@ -5,6 +5,13 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Keeps track of the clones that are currently alive.
+ *
+ * <p>This is the only place that stores clone lifetimes, so the HUD and the
+ * readiness check always agree. A preset may set its own charge limit and
+ * lifetime; when it does not, {@link Cooldowns} supplies the baked-in values.</p>
+ */
 public class CloneManager {
     public static final CloneManager INSTANCE = new CloneManager();
 
@@ -16,14 +23,30 @@ public class CloneManager {
         }
     }
 
-    public void spawnClone(String key, int currentGlobalTick, int maxCharges, int expiryTicks) {
-        if (key == null) return;
-        int limit = maxCharges > 0 ? maxCharges : 2;
-        int expiry = expiryTicks > 0 ? expiryTicks : 227;
+    /**
+     * Registers a new clone for an item.
+     *
+     * @param maxCharges  limit from the preset, or 0 to use the config default
+     * @param expiryTicks lifetime from the preset, or 0 to use the config default
+     * @return true when a clone was actually added
+     */
+    public boolean spawnClone(String key, int currentGlobalTick, int maxCharges, int expiryTicks) {
+        if (key == null) return false;
+
+        int limit = maxCharges > 0 ? maxCharges : Cooldowns.CLONE_MAX_CHARGES;
+        int expiry = expiryTicks > 0 ? expiryTicks : Cooldowns.CLONE_EXPIRY_TICKS;
+
         List<Integer> timers = cloneExpiryTicks.computeIfAbsent(key, k -> new ArrayList<>(2));
-        if (timers.size() < limit) {
-            timers.add(currentGlobalTick + expiry);
-        }
+        if (timers.size() >= limit) return false;
+
+        timers.add(currentGlobalTick + expiry);
+        return true;
+    }
+
+    /** True when the item still has a free clone slot. */
+    public boolean hasFreeCharge(String key, int maxCharges) {
+        int limit = maxCharges > 0 ? maxCharges : Cooldowns.CLONE_MAX_CHARGES;
+        return getActiveClonesCount(key) < limit;
     }
 
     public int getActiveClonesCount(String key) {

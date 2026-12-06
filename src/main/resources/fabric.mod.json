@@ -21,7 +21,6 @@
   },
   "mixins": [
     "hud.mixins.json",
-    "cooldown.mixins.json",
     "core.mixins.json",
     "badge.mixins.json",
     "fireoverlay.mixins.json",

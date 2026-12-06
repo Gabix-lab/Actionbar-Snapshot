@@ -80,7 +80,6 @@ public class StorageConfig implements ConfigProvider {
     public int lidercTimerX = 100;
     public int lidercTimerY = 32;
     public float lidercTimerScale = 1.0f;
-    public int lidercCooldownTicks = 2400;
     public boolean cooldownReadyText = true;
     public int totemX = 100;
     public int totemY = 16;
@@ -103,7 +102,7 @@ public class StorageConfig implements ConfigProvider {
     public int recordingQuality = 2;
     /** Frames per second written to the file, 10..120. */
     public int recordingFps = 60;
-    /** JPEG encoder quality, 30..100. */
+    /** H.264 encoder quality, 30..100; higher keeps more detail and larger files. */
     public int recordingJpegQuality = 85;
     /** Show the red REC marker with the elapsed time while recording. */
     public boolean recordingShowIndicator = true;
@@ -145,7 +144,6 @@ public class StorageConfig implements ConfigProvider {
 
         ItemPreset lunarSnake = new ItemPreset("Lunar snake staff", "minecraft:paper", 581, 10, 26, 1, 15, 2, 2);
         lunarSnake.spawnsClone = true;
-        lunarSnake.cloneExpiryTicks = 227;
         list.add(lunarSnake);
 
         list.add(new ItemPreset("Bölcsek Bájitala", "minecraft:paper", 7004, 0, 3600, 0, 0, 1, 0));
@@ -242,6 +240,16 @@ public class StorageConfig implements ConfigProvider {
         return list;
     }
 
+    /**
+     * Read-only default values, used by the config screen to restore single rows.
+     *
+     * <p>Do not mutate the returned instance: it is the same object the loader
+     * falls back to when a field is missing from disk.</p>
+     */
+    public static StorageConfig defaults() {
+        return DEFAULT_INSTANCE;
+    }
+
     public static StorageConfig load() {
         if (!CONFIG_FILE.exists()) {
             StorageConfig defaultConfig = new StorageConfig();
@@ -286,7 +294,6 @@ public class StorageConfig implements ConfigProvider {
                 if (loaded.chunkFadeInSkipMs > 500) loaded.chunkFadeInSkipMs = 500;
 
                 if (loaded.customCharLabels == null) loaded.customCharLabels = new LinkedHashMap<>();
-
                 if (loaded.recordingQuality < 0) loaded.recordingQuality = 0;
                 if (loaded.recordingQuality > 3) loaded.recordingQuality = 3;
                 if (loaded.recordingFps < 10) loaded.recordingFps = 10;
@@ -340,7 +347,8 @@ public class StorageConfig implements ConfigProvider {
         public int maxCharges;
         public boolean sneakShotOnly;
         public boolean spawnsClone = false;
-        public int cloneExpiryTicks = 227;
+        /** Clone lifetime in ticks; 0 means the config default applies. */
+        public int cloneExpiryTicks = 0;
         public ItemPreset() {}
         public ItemPreset(String name, String itemId, int customModelData, int leftCD, int rightCD, int leftMana, int rightMana, int autoMode, int maxCharges) {
             this.name = name;
@@ -399,7 +407,6 @@ public class StorageConfig implements ConfigProvider {
     @Override public int getLidercTimerX() { return lidercTimerX; }
     @Override public int getLidercTimerY() { return lidercTimerY; }
     @Override public float getLidercTimerScale() { return lidercTimerScale; }
-    @Override public int getLidercCooldownTicks() { return lidercCooldownTicks; }
     @Override public boolean noRenderOnInactive() { return noRenderOnInactive; }
     @Override public boolean fpsLimitOnInactive() { return fpsLimitOnInactive; }
     @Override public boolean fpsLimitImmediateOnInactive() { return fpsLimitImmediateOnInactive; }

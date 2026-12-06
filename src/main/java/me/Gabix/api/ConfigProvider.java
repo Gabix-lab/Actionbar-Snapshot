@@ -37,7 +37,6 @@ public interface ConfigProvider {
     int getLidercTimerX();
     int getLidercTimerY();
     float getLidercTimerScale();
-    int getLidercCooldownTicks();
     boolean noRenderOnInactive();
     boolean fpsLimitOnInactive();
     boolean fpsLimitImmediateOnInactive();

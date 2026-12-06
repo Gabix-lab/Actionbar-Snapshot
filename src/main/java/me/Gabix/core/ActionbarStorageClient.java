@@ -247,28 +247,27 @@ public class ActionbarStorageClient implements ClientModInitializer {
         boolean mainhandReady = false;
         if (mainhandSettings != null && mainhandSettings.cooldownKey() != null && mainhandSettings.rightCD() > 0
                 && isRightClickAllowed(mainhandSettings, sneaking, isUsePressedEdge)) {
-            if (mainhandSettings.spawnsClone()) {
-                if (CooldownTracker.INSTANCE.isReady(mainhandSettings.cooldownKey(), mainhandSettings, globalTickCounter, HudMod.getManaManager().getCurrentMana(), true)
-                        && CloneManager.INSTANCE.getActiveClonesCount(mainhandSettings.cooldownKey()) < Math.max(1, mainhandSettings.maxCharges())) {
-                    mainhandReady = true;
-                }
-            } else {
-                if (CooldownTracker.INSTANCE.isReady(mainhandSettings.cooldownKey(), mainhandSettings, globalTickCounter, HudMod.getManaManager().getCurrentMana(), true)) {
-                    mainhandReady = true;
-                }
+            if (CooldownTracker.INSTANCE.isReady(mainhandSettings.cooldownKey(), mainhandSettings,
+                    globalTickCounter, HudMod.getManaManager().getCurrentMana(), true)) {
+                mainhandReady = true;
             }
         }
 
         if (offhandReady && offhandSettings != null && offhandSettings.cooldownKey() != null) {
-            CooldownTracker.INSTANCE.registerRightClick(offhandSettings.cooldownKey(), globalTickCounter, offhandSettings.rightCD(), 226);
+            CooldownTracker.INSTANCE.registerRightClick(offhandSettings.cooldownKey(), globalTickCounter,
+                    offhandSettings.rightCD());
+            if (offhandSettings.spawnsClone()) {
+                CloneManager.INSTANCE.spawnClone(offhandSettings.cooldownKey(), globalTickCounter,
+                        offhandSettings.maxCharges(), offhandSettings.cloneExpiryTicks());
+            }
         }
 
         if (mainhandReady && mainhandSettings != null && mainhandSettings.cooldownKey() != null) {
+            CooldownTracker.INSTANCE.registerRightClick(mainhandSettings.cooldownKey(), globalTickCounter,
+                    mainhandSettings.rightCD());
             if (mainhandSettings.spawnsClone()) {
-                CooldownTracker.INSTANCE.registerRightClick(mainhandSettings.cooldownKey(), globalTickCounter, mainhandSettings.rightCD(), mainhandSettings.cloneExpiryTicks());
-                CloneManager.INSTANCE.spawnClone(mainhandSettings.cooldownKey(), globalTickCounter, mainhandSettings.maxCharges(), mainhandSettings.cloneExpiryTicks());
-            } else {
-                CooldownTracker.INSTANCE.registerRightClick(mainhandSettings.cooldownKey(), globalTickCounter, mainhandSettings.rightCD(), 226);
+                CloneManager.INSTANCE.spawnClone(mainhandSettings.cooldownKey(), globalTickCounter,
+                        mainhandSettings.maxCharges(), mainhandSettings.cloneExpiryTicks());
             }
         }
     }

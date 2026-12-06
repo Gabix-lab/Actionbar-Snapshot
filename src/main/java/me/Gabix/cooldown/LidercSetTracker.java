@@ -1,7 +1,6 @@
 package me.Gabix.cooldown;
 
 import me.Gabix.core.ActionbarStorageClient;
-import me.Gabix.core.StorageConfig;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
@@ -18,14 +17,13 @@ public class LidercSetTracker {
             return;
         }
 
-        StorageConfig config = ActionbarStorageClient.getConfig();
-        if (config == null) return;
+        if (ActionbarStorageClient.getConfig() == null) return;
 
         boolean isSneaking = client.options.sneakKey.isPressed();
         boolean setEquipped = isFullSetEquipped(client.player);
 
         if (setEquipped && isSneaking && !wasSneaking && currentTick >= cooldownExpiryTick) {
-            cooldownExpiryTick = currentTick + Math.max(20, config.lidercCooldownTicks);
+            cooldownExpiryTick = currentTick + Cooldowns.LIDERC_TICKS;
         }
 
         wasSneaking = isSneaking;
