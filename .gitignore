@@ -1,6 +1,16 @@
-run/
-gradle/
-build/
-.idea/
+# Gradle
 .gradle/
+build/
+gradle/
+
+# IDE
+.idea/
+*.iml
+bin/
+out/
+
+# Fabric run directory
+run/
+
+# Release helper is local-only
 release.ps1
