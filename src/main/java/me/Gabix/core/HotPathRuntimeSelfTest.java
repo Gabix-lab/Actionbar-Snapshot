@@ -12,6 +12,8 @@ import java.util.UUID;
 
 /** Temporary hot-path smoke test; removed after runtime validation. */
 public final class HotPathRuntimeSelfTest {
+    private static final String WORLD =
+            System.getProperty("mvp.testWorld", System.getenv().getOrDefault("MVP_TEST_WORLD", "Test"));
     private static int titleTicks;
     private static int worldTicks;
 
@@ -23,8 +25,8 @@ public final class HotPathRuntimeSelfTest {
             if (client.currentScreen instanceof TitleScreen) {
                 titleTicks++;
                 if (titleTicks == 40) {
-                    System.out.println("[MVP-TEST] Joining world 'Test'");
-                    client.createIntegratedServerLoader().start(new TitleScreen(), "Test");
+                    System.out.println("[MVP-TEST] Joining world '" + WORLD + "'");
+                    client.createIntegratedServerLoader().start(new TitleScreen(), WORLD);
                 }
             }
 

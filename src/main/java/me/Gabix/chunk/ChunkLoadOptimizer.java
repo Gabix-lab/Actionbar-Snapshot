@@ -2,6 +2,7 @@ package me.Gabix.chunk;
 
 import me.Gabix.chunk.mixin.ChunkOcclusionMixin;
 import me.Gabix.core.ActionbarStorageClient;
+import me.Gabix.core.LoadProfiler;
 import me.Gabix.core.StorageConfig;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.chunk.ChunkBuilder;
@@ -23,6 +24,22 @@ public final class ChunkLoadOptimizer {
     private static final int MIN_BUDGET = 1;
     private static final int MAX_BUDGET = 8;
     private static final int MAX_PENDING = 512;
+
+    /**
+     * A backlog ennyi várakozó chunk felett kezd el többet engedni frame-enként.
+     * Alatta a beállított budget az érvényes, tehát az állandó játék nem lesz
+     * kapkodósabb, csak a betöltési csúcs.
+     */
+    private static final int BACKLOG_RAMP_START = 16;
+
+    /**
+     * Ha az átlagos frame idő ennél nagyobb, nincs FPS tartalék, ezért nem
+     * emeljük a budgetet a beállított fölé.
+     */
+    private static final double FRAME_HEADROOM_MS = 20.0;
+
+    private static long prevFrameNs;
+    private static double smoothFrameMs = 16.6667;
 
     private static volatile int occlusionAccessorState = 0;
     private static final double OCCLUSION_MIN_DISTANCE_SQ = 24.0 * 24.0;
@@ -63,6 +80,7 @@ public final class ChunkLoadOptimizer {
     public static boolean shouldDefer(ChunkBuilder.BuiltChunk chunk) {
         if (!initialized || chunk == null) return false;
         if (dispatching) return false;
+        LoadProfiler.shouldDeferCall();
 
         StorageConfig config = ActionbarStorageClient.getConfig();
         if (config == null) return false;
@@ -75,6 +93,7 @@ public final class ChunkLoadOptimizer {
         if (PENDING.size() >= MAX_PENDING) {
             if (!pendingOverflowWarned) {
                 pendingOverflowWarned = true;
+                LoadProfiler.noteOverflow(MAX_PENDING);
                 System.err.println("[MVP] Chunk optimizer queue overflow (" + MAX_PENDING
                         + "), reverting to vanilla scheduling.");
             }
@@ -102,20 +121,38 @@ public final class ChunkLoadOptimizer {
     public static void beginFrame(ChunkBuilder chunkBuilder) {
         if (!initialized) return;
 
+        if (!LoadProfiler.ENABLED) {
+            beginFrameInternal(chunkBuilder);
+            return;
+        }
+        long profileStart = System.nanoTime();
+        beginFrameInternal(chunkBuilder);
+        LoadProfiler.frameWork(System.nanoTime() - profileStart);
+    }
+
+    private static void beginFrameInternal(ChunkBuilder chunkBuilder) {
+        int pendingBefore = PENDING.size();
+        int dispatched = 0;
+
         cameraPos = cameraPosition();
         cameraForward = cameraForward();
         if (chunkBuilder == null) {
             PENDING.clear();
+            LoadProfiler.chunkFrame(pendingBefore, 0, 0, 0);
             return;
         }
 
         chunkBuilder.setCameraPosition(cameraPos);
 
-        if (PENDING.isEmpty()) return;
+        if (PENDING.isEmpty()) {
+            LoadProfiler.chunkFrame(0, 0, 0, 0);
+            return;
+        }
 
         StorageConfig config = ActionbarStorageClient.getConfig();
         if (config == null) {
             PENDING.clear();
+            LoadProfiler.chunkFrame(pendingBefore, 0, 0, 0);
             return;
         }
 
@@ -128,11 +165,17 @@ public final class ChunkLoadOptimizer {
             CANDIDATES.add(pending);
         }
 
-        if (CANDIDATES.isEmpty()) return;
+        if (CANDIDATES.isEmpty()) {
+            LoadProfiler.chunkFrame(pendingBefore, PENDING.size(), 0, 0);
+            return;
+        }
 
         int budget = config.chunkLoadOptimization
                 ? Math.max(MIN_BUDGET, Math.min(MAX_BUDGET, config.chunkBuildBudget))
                 : CANDIDATES.size();
+        if (config.chunkLoadOptimization) {
+            budget = adaptiveBudget(budget, CANDIDATES.size());
+        }
         budget = Math.min(budget, CANDIDATES.size());
 
         if (config.chunkDistancePriority && budget < CANDIDATES.size()) {
@@ -142,20 +185,55 @@ public final class ChunkLoadOptimizer {
             });
         }
 
-        if (budget <= 0) return;
+        if (budget <= 0) {
+            LoadProfiler.chunkFrame(pendingBefore, PENDING.size(), CANDIDATES.size(), 0);
+            return;
+        }
 
         ChunkRendererRegionBuilder regionBuilder = new ChunkRendererRegionBuilder();
         for (int i = 0; i < budget; i++) {
             PendingChunk pending = CANDIDATES.get(i);
             if (!PENDING.containsKey(pending.chunk)) continue;
             dispatch(pending, chunkBuilder, regionBuilder);
+            dispatched++;
         }
 
         CANDIDATES.clear();
+        LoadProfiler.chunkFrame(pendingBefore, PENDING.size(), budget, dispatched);
+    }
+
+    /**
+     * A beállított budget fölé csak akkor megyünk, ha egyszerre sok chunk vár
+     * ÉS van FPS tartalék. A frame idő csúszóátlagát használjuk, hogy egyetlen
+     * lassú frame ne vegye el az emelést.
+     */
+    private static int adaptiveBudget(int configured, int waiting) {
+        long now = System.nanoTime();
+        if (prevFrameNs != 0L) {
+            double frameMs = (now - prevFrameNs) / 1_000_000.0;
+            if (frameMs > 0.0 && frameMs < 1000.0) {
+                smoothFrameMs += (frameMs - smoothFrameMs) * 0.1;
+            }
+        }
+        prevFrameNs = now;
+
+        if (waiting < BACKLOG_RAMP_START) return configured;
+        if (smoothFrameMs > FRAME_HEADROOM_MS) return configured;
+
+        int wanted = configured;
+        if (waiting >= BACKLOG_RAMP_START * 4) {
+            wanted = Math.max(configured, MAX_BUDGET);
+        } else if (waiting >= BACKLOG_RAMP_START * 2) {
+            wanted = Math.max(configured, 4);
+        } else {
+            wanted = Math.max(configured, 3);
+        }
+        return Math.min(MAX_BUDGET, wanted);
     }
 
     public static void onImmediateRebuild(ChunkBuilder.BuiltChunk chunk) {
         if (chunk == null) return;
+        LoadProfiler.immediateRebuild();
         PENDING.remove(chunk);
         OCCLUSION_CACHE.remove(chunk);
         ChunkBuildState state = state(chunk);

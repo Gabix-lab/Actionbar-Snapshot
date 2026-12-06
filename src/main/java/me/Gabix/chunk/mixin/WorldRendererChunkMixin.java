@@ -2,6 +2,7 @@ package me.Gabix.chunk.mixin;
 
 import me.Gabix.chunk.ChunkFadeManager;
 import me.Gabix.chunk.ChunkLoadOptimizer;
+import me.Gabix.core.LoadProfiler;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.WorldRenderer;
 import net.minecraft.client.render.chunk.ChunkBuilder;
@@ -34,6 +35,7 @@ public abstract class WorldRendererChunkMixin {
 
     @Inject(method = "render", at = @At("HEAD"), require = 0)
     private void mvp$beginChunkFrame(CallbackInfo ci) {
+        LoadProfiler.firstRender();
         ChunkLoadOptimizer.beginFrame(this.getChunkBuilder());
         ChunkFadeManager.beginFrame();
     }

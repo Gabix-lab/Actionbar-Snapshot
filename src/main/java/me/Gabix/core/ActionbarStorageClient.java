@@ -75,33 +75,39 @@ public class ActionbarStorageClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         instance = this;
+        LoadProfiler.phaseStart("config");
         config = StorageConfig.load();
+        LoadProfiler.phaseEnd();
 
+        LoadProfiler.phaseStart("resource-pack");
         ResourceManagerHelper.registerBuiltinResourcePack(
                 new Identifier("mvp", "mvp_resources"),
                 FabricLoader.getInstance().getModContainer("mvp").orElseThrow(),
                 Text.literal("MVP Font"),
                 ResourcePackActivationType.ALWAYS_ENABLED
         );
+        LoadProfiler.phaseEnd();
 
-        safeInit(() -> new HudMod().onInitializeClient(), "HudMod");
-        safeInit(() -> new CooldownMod().onInitializeClient(), "CooldownMod");
-        safeInit(() -> new BossMod().onInitializeClient(), "BossMod");
-        safeInit(() -> new NoRenderMod().onInitializeClient(), "NoRenderMod");
-        safeInit(() -> new MotionBlurMod().onInitializeClient(), "MotionBlurMod");
-        safeInit(() -> new FullbrightMod().onInitializeClient(), "FullbrightMod");
-        safeInit(() -> new FireOverlayMod().onInitializeClient(), "FireOverlayMod");
-        safeInit(() -> new FpsReducerMod().onInitializeClient(), "FpsReducerMod");
-        safeInit(() -> new SoundReducerMod().onInitializeClient(), "SoundReducerMod");
-        safeInit(() -> new DeveloperModClient().onInitializeClient(), "DeveloperModClient");
-        safeInit(ChunkLoadOptimizer::init, "ChunkLoadOptimizer");
-        safeInit(ChunkFadeManager::init, "ChunkFadeManager");
-        safeInit(WindowFocusState::init, "WindowFocusState");
+        safeInit(() -> phaseInit(() -> new HudMod().onInitializeClient(), "HudMod"), "HudMod");
+        safeInit(() -> phaseInit(() -> new CooldownMod().onInitializeClient(), "CooldownMod"), "CooldownMod");
+        safeInit(() -> phaseInit(() -> new BossMod().onInitializeClient(), "BossMod"), "BossMod");
+        safeInit(() -> phaseInit(() -> new NoRenderMod().onInitializeClient(), "NoRenderMod"), "NoRenderMod");
+        safeInit(() -> phaseInit(() -> new MotionBlurMod().onInitializeClient(), "MotionBlurMod"), "MotionBlurMod");
+        safeInit(() -> phaseInit(() -> new FullbrightMod().onInitializeClient(), "FullbrightMod"), "FullbrightMod");
+        safeInit(() -> phaseInit(() -> new FireOverlayMod().onInitializeClient(), "FireOverlayMod"), "FireOverlayMod");
+        safeInit(() -> phaseInit(() -> new FpsReducerMod().onInitializeClient(), "FpsReducerMod"), "FpsReducerMod");
+        safeInit(() -> phaseInit(() -> new SoundReducerMod().onInitializeClient(), "SoundReducerMod"), "SoundReducerMod");
+        safeInit(() -> phaseInit(() -> new DeveloperModClient().onInitializeClient(), "DeveloperModClient"), "DeveloperModClient");
+        safeInit(() -> phaseInit(ChunkLoadOptimizer::init, "ChunkLoadOptimizer"), "ChunkLoadOptimizer");
+        safeInit(() -> phaseInit(ChunkFadeManager::init, "ChunkFadeManager"), "ChunkFadeManager");
+        safeInit(() -> phaseInit(WindowFocusState::init, "WindowFocusState"), "WindowFocusState");
         if ("1".equals(System.getenv("MVP_RUNTIME_TEST"))) {
             safeInit(HotPathRuntimeSelfTest::register, "HotPathRuntimeSelfTest");
         }
+        LoadProfiler.initDone();
 
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
+            LoadProfiler.join();
             if (client.getSession() != null) {
                 UUID selfUuid = getSelfUuid(client);
                 if (selfUuid != null) {
@@ -132,6 +138,11 @@ public class ActionbarStorageClient implements ClientModInitializer {
 
             globalTickCounter++;
             CloneManager.INSTANCE.tick(globalTickCounter);
+            LoadProfiler.clientTick(true);
+            if (LoadProfiler.ENABLED
+                    && !(client.currentScreen instanceof net.minecraft.client.gui.screen.DownloadingTerrainScreen)) {
+                LoadProfiler.worldReady();
+            }
             HudMod.getFpsCpsCounter().tick(client);
             HudMod.getArrowCounter().tick(client);
             LidercSetTracker.INSTANCE.tick(client, globalTickCounter);
@@ -277,6 +288,15 @@ public class ActionbarStorageClient implements ClientModInitializer {
             return offhandStack.getNbt().getInt("CustomModelData") == 585;
         }
         return false;
+    }
+
+    private static void phaseInit(Runnable init, String name) {
+        LoadProfiler.phaseStart(name);
+        try {
+            init.run();
+        } finally {
+            LoadProfiler.phaseEnd();
+        }
     }
 
     private static void safeInit(Runnable init, String name) {
