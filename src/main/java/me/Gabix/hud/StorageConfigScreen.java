@@ -314,6 +314,7 @@ public class StorageConfigScreen extends Screen {
                     addEntry(new HideAllParticlesEntry(config));
                     addEntry(new SectionHeader("Egyéb", 0xFFFF8040));
                     addEntry(new FireOverlayEntry(config));
+                    addEntry(new MotionBlurEntry(config));
                     addEntry(new SectionHeader("Title / HUD effektek", 0xFF60C0FF));
                     addEntry(new HidePuaTitleSubtitleEntry(config));
                 }
@@ -1162,6 +1163,32 @@ public class StorageConfigScreen extends Screen {
                 label(m, "§cTűz Overlay", x + 10, y + 5);
                 toggle.setX(x + 120); toggle.setY(y + 1); GuiCompat.renderWidget(toggle, m, mx, my, d);
                 cfgBtn.setX(x + 162); cfgBtn.setY(y + 1); GuiCompat.renderWidget(cfgBtn, m, mx, my, d);
+            }
+        }
+
+        private class MotionBlurEntry extends BaseEntry {
+            private final ButtonWidget toggle;
+            MotionBlurEntry(StorageConfig c) {
+                toggle = track(toggleButton(50,
+                        () -> c.motionBlurEnabled,
+                        v -> {
+                            c.motionBlurEnabled = v;
+                            StorageConfigSaver.requestSave(c);
+                            me.Gabix.motionblur.MotionBlurMod.setEnabled(v);
+                        },
+                        "§aBE", "§cKI"));
+            }
+            //? if >=1.20 {
+            /*@Override
+            public void render(DrawContext m, int i, int y, int x, int w, int h, int mx, int my, boolean hov, float d) {
+            *///?} else {
+            @Override
+            public void render(MatrixStack m, int i, int y, int x, int w, int h, int mx, int my, boolean hov, float d) {
+            //?}
+                fillBg(m, x, y, w, h, 0x44704090);
+                label(m, "§5Motion Blur", x + 10, y + 5);
+                label(m, "§7(K)", x + w - 92, y + 5, 0xAAAAAA);
+                toggle.setX(x + w - 60); toggle.setY(y + 1); GuiCompat.renderWidget(toggle, m, mx, my, d);
             }
         }
 

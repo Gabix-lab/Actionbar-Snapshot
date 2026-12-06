@@ -13,6 +13,7 @@ A mod az actionbar szövegéből, a HUD-ból és a bossbar-okból dolgozik: saj�
 ## Használat
 
 - **Jobb Shift** – a beállítóképernyő megnyitása játék közben.
+- **K** – motion blur ki/be (a kapcsoló a config képernyőn is megvan, és mentődik).
 - A config a `config/ab-config.json` fájlba mentődik (a render scale beállítások a `config/renderscale.json`-ba).
 
 Főbb funkciók a beállítóképernyőn:
@@ -23,7 +24,7 @@ Főbb funkciók a beállítóképernyőn:
 | Boss | auto boss felismerés, értesítés, bossbar monitor |
 | Inaktív ablak | HUD/BossMonitor/chunk mesh szüneteltetése, némítás, render felbontás csökkentése, auto FPS limit |
 | Optimalizálás | FPS limit, chunk build budget, occlusion culling, chunk LOD, chunk fade-in |
-| Vizuális | block breaking részecskék, összes részecske, block textúrák, fire overlay elrejtése |
+| Vizuális | block breaking részecskék, összes részecske, block textúrák, fire overlay elrejtése, motion blur |
 
 ## Build
 

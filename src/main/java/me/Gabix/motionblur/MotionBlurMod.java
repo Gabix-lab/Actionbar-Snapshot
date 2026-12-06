@@ -4,6 +4,9 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import ladysnake.satin.api.event.PostWorldRenderCallback;
 import ladysnake.satin.api.managed.ManagedShaderEffect;
 import ladysnake.satin.api.managed.ShaderEffectManager;
+import me.Gabix.core.ActionbarStorageClient;
+import me.Gabix.core.StorageConfig;
+import me.Gabix.core.StorageConfigSaver;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
@@ -24,12 +27,30 @@ public class MotionBlurMod implements ClientModInitializer {
     private static KeyBinding toggleKey;
     private static Vec3d prevCameraPos = Vec3d.ZERO;
 
+    /** A config képernyő állította át a kapcsolót; a következő tickben vesszük át. */
+    private static boolean configDriven = false;
+
     private static final Matrix4f prevModelView = new Matrix4f();
     private static final Matrix4f prevProjection = new Matrix4f();
     private static final Matrix4f tempModelView = new Matrix4f();
     private static final Matrix4f tempProjection = new Matrix4f();
     private static final Matrix4f tempMvInverse = new Matrix4f();
     private static final Matrix4f tempProjInverse = new Matrix4f();
+
+    /**
+     * A config képernyő hívja, amikor a motion blur kapcsolót átállítja.
+     * Az érték a configba is bekerül, így újraindítás után is megmarad.
+     */
+    public static void setEnabled(boolean value) {
+        if (enabled == value) return;
+        enabled = value;
+        configDriven = true;
+        if (enabled) needReset = true;
+    }
+
+    public static boolean isEnabled() {
+        return enabled;
+    }
 
     @Override
     public void onInitializeClient() {
@@ -39,6 +60,9 @@ public class MotionBlurMod implements ClientModInitializer {
                 GLFW.GLFW_KEY_K,
                 "MotionBlur"
         ));
+
+        // A config a keybindnél később is betöltődhet, ezért az első tickben is átvesszük.
+        enabled = readConfigEnabled();
 
         motionBlurEffect = ShaderEffectManager.getInstance()
                 .manage(new Identifier("mvp", "shaders/post/motion_blur.json"));
@@ -86,22 +110,62 @@ public class MotionBlurMod implements ClientModInitializer {
         });
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            syncFromConfig();
+
             while (toggleKey.wasPressed()) {
                 enabled = !enabled;
+                configDriven = false;
 
                 if (enabled) {
                     needReset = true;
                 }
+
+                persistConfigEnabled();
 
                 if (client.player != null) {
                     Text statusText = enabled
                             ? Text.literal("ON").formatted(Formatting.GREEN)
                             : Text.literal("OFF").formatted(Formatting.RED);
 
-                    Text message = Text.literal("§7[GabixMod] §fMotionBlur: ").append(statusText);
+                    Text message = Text.literal("\u00a77[GabixMod] \u00a7fMotionBlur: ").append(statusText);
                     client.player.sendMessage(message, true);
                 }
             }
         });
+    }
+
+    /**
+     * Ha a config képernyőn billentették át a kapcsolót, itt vesszük át.
+     * A keybinddal beállított állapotot ez nem írja felül.
+     */
+    private static void syncFromConfig() {
+        if (!configDriven) return;
+
+        boolean fromConfig = readConfigEnabled();
+        if (fromConfig != enabled) {
+            enabled = fromConfig;
+            if (enabled) needReset = true;
+        }
+        configDriven = false;
+    }
+
+    private static boolean readConfigEnabled() {
+        try {
+            StorageConfig config = ActionbarStorageClient.getConfig();
+            return config != null && config.motionBlurEnabled;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** Keybinddal átállított állapot mentése, hogy újraindítás után is megmaradjon. */
+    private static void persistConfigEnabled() {
+        try {
+            StorageConfig config = ActionbarStorageClient.getConfig();
+            if (config == null || config.motionBlurEnabled == enabled) return;
+            config.motionBlurEnabled = enabled;
+            StorageConfigSaver.requestSave(config);
+        } catch (Exception ignored) {
+        }
     }
 }
