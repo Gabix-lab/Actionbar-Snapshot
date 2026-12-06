@@ -11,6 +11,3 @@ out/
 
 # Fabric run directory
 run/
-
-# Release helper is local-only
-release.ps1
