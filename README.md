@@ -13,7 +13,7 @@ A mod az actionbar szövegéből, a HUD-ból és a bossbar-okból dolgozik: saj�
 ## Használat
 
 - **Jobb Shift** – a beállítóképernyő megnyitása játék közben.
-- **K** – motion blur ki/be (a kapcsoló a config képernyőn is megvan, és mentődik).
+- **K** – motion blur ki/be (a kapcsoló a config képernyőn is megvan, és mentődik). Az erősség és a mintaszám is állítható a config képernyőn.
 - A config a `config/ab-config.json` fájlba mentődik (a render scale beállítások a `config/renderscale.json`-ba).
 
 Főbb funkciók a beállítóképernyőn:
