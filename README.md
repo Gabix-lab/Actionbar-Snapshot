@@ -72,13 +72,33 @@ A `[MVP-PROFILE]` sorok a szokásos logba kerülnek. Kapcsoló nélkül a méré
 
 ## Release
 
-A `release.ps1` egy lépésben verziót emel, buildel, commitol, tagel, pushol és GitHub release-t készít:
+A `release.ps1` egy lépésben verziót emel, buildel, commitol, tagel, pushol és GitHub release-t készít. A futtatás előtt commitolatlan változásaid is bekerülnek a kiadásba, a verziót pedig magától emeli:
 
 ```powershell
-.\release.ps1 -Version 1.0.49
+.\release.ps1
 ```
 
-Ehhez `gh` CLI bejelentkezés és beállított `JAVA_HOME` kell.
+Ez a legegyszerűbb eset: a patch szám eggyel nő (pl. 1.0.49 → 1.0.50), a commit üzenete a változott fájlokból generálódik, a release jegyzet pedig az utolsó tag óta történt commitokból.
+
+Ha kézzel akarsz irányítani, ugyanez megadható:
+
+```powershell
+.\release.ps1 -Version 1.1.0 -Message "feat: uj funkcio"
+```
+
+| Kapcsoló | Mit tesz |
+| --- | --- |
+| `-Version 1.1.0` | Kézi verzió (előre kiadás: `1.1.0-beta.1`). Kihagyva a patch számot emeli. |
+| `-Message "..."` | A commit üzenete. Kihagyva a szkript generálja. |
+| `-Notes "..."` / `-NotesFile fajl.md` | Kézi release jegyzet. Kihagyva az utolsó tag óta történt commitokból áll össze. |
+| `-Prerelease` | Előre kiadásként publikál (nem lesz Latest). |
+| `-DryRun` | Csak kiírja a tervet, semmit nem módosít. |
+| `-Ask` | Megerősítést kér a kiadás előtt. |
+| `-Force` | Nem kérdez rá a main branchre és a verzió nagyságára. |
+
+Hiba esetén a szkript visszaállítható állapotot hagy maga után: buildhibánál visszaírja a korábbi verziót, elutasított pushnál visszabontja a commitot és törli a taget, így ugyanaz a parancs újra futtatható. A build naplója `%TEMP%\mvp-release-build.log`.
+
+Ehhez `gh` CLI bejelentkezés és egy JDK 17 kell. A `JAVA_HOME`-ot használja, ha az érvényes; különben magától megkeresi a telepített JDK 17-et.
 
 ## Licenc
 
