@@ -23,7 +23,7 @@ Főbb funkciók a beállítóképernyőn:
 | HUD | mana, sebzés, cooldown kijelzés, 9 HUD slot (0 = offhand), pozíció/scale, FPS/CPS, nyíl/totem számláló, Lidérc cooldown |
 | Boss | auto boss felismerés, értesítés, bossbar monitor |
 | Inaktív ablak | HUD/BossMonitor/chunk mesh szüneteltetése, némítás, render felbontás csökkentése, auto FPS limit |
-| Optimalizálás | FPS limit, chunk build budget, occlusion culling, chunk LOD, chunk fade-in |
+| Optimalizálás | FPS limit, chunk build budget (betöltéskor automatikusan emelkedik, ha van FPS tartalék), occlusion culling, chunk LOD, chunk fade-in |
 | Vizuális | block breaking részecskék, összes részecske, block textúrák, fire overlay elrejtése, motion blur |
 
 ## Build
@@ -43,6 +43,15 @@ Fejlesztés közben a kliens indítása (a `1.19.4` helyére bármelyik verzió 
 ```powershell
 .\gradlew.bat :1.19.4:runClient
 ```
+
+Betöltési idő mérése (init szakaszok, belépéstől a játszható világig, chunk sor):
+
+```powershell
+$env:MVP_LOAD_PROFILE="1"
+.\gradlew.bat :1.19.4:runClient
+```
+
+A `[MVP-PROFILE]` sorok a szokásos logba kerülnek. Kapcsoló nélkül a mérés egyetlen boolean-ellenőrzés, tehát a normál játékot nem lassítja.
 
 ## Release
 
