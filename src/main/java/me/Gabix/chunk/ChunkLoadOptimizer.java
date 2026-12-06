@@ -41,6 +41,15 @@ public final class ChunkLoadOptimizer {
     private static long prevFrameNs;
     private static double smoothFrameMs = 16.6667;
 
+    /**
+     * Egy várakozó chunk ennyi idő után mindenképp elindul, akkor is, ha
+     * közben occludednek vagy a kamera mögöttinek minősül. Enélkül az ilyen
+     * chunk örökre a sorban ragadna: a vanilla rebuildet egyszer már
+     * elutasítottuk, és a saját szűrőnk sem engedné át soha, tehát a chunk
+     * elavult geometriával maradna a világban.
+     */
+    private static final long MAX_DEFER_MS = 1500L;
+
     private static volatile int occlusionAccessorState = 0;
     private static final double OCCLUSION_MIN_DISTANCE_SQ = 24.0 * 24.0;
     private static final double LOD_DISTANCE_SQ = 128.0 * 128.0;
@@ -161,7 +170,7 @@ public final class ChunkLoadOptimizer {
 
         for (PendingChunk pending : PENDING.values()) {
             pending.distanceSq = distanceSq(pending.chunk, cameraPos);
-            if (!isEligible(pending.chunk, config, cameraPos, now, pending.distanceSq)) continue;
+            if (!isEligible(pending.chunk, config, cameraPos, now, pending, pending.distanceSq)) continue;
             CANDIDATES.add(pending);
         }
 
@@ -277,7 +286,11 @@ public final class ChunkLoadOptimizer {
     }
 
     private static boolean isEligible(ChunkBuilder.BuiltChunk chunk, StorageConfig config,
-                                      Vec3d camera, long now, double distanceSq) {
+                                      Vec3d camera, long now, PendingChunk pending, double distanceSq) {
+        if (pending.queuedAt > 0L && now - pending.queuedAt > MAX_DEFER_MS) {
+            return true;
+        }
+
         if (isBehindCamera(chunk, camera, cameraForward, distanceSq)) {
             return false;
         }
@@ -420,11 +433,13 @@ public final class ChunkLoadOptimizer {
     private static final class PendingChunk {
         private final ChunkBuilder.BuiltChunk chunk;
         private final long sequence;
+        private final long queuedAt;
         private double distanceSq;
 
         private PendingChunk(ChunkBuilder.BuiltChunk chunk, long sequence) {
             this.chunk = chunk;
             this.sequence = sequence;
+            this.queuedAt = System.currentTimeMillis();
         }
     }
 }
