@@ -21,8 +21,23 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 @Mixin(ClickableWidget.class)
 public class ClickableWidgetMixin {
 
+    /**
+     * The label a widget is constructed with never passes through setMessage,
+     * so a button built with a Hungarian label would keep it until the first
+     * click. This covers the initial label; the parameter is the message slot
+     * of the constructor.
+     */
+    @ModifyVariable(method = "<init>", at = @At("HEAD"), argsOnly = true)
+    private static Text mvp$translateInitialMessage(Text message) {
+        return mvp$translate(message);
+    }
+
     @ModifyVariable(method = "setMessage", at = @At("HEAD"), argsOnly = true)
     private Text mvp$translateMessage(Text message) {
+        return mvp$translate(message);
+    }
+
+    private static Text mvp$translate(Text message) {
         if (message == null) return null;
         String raw = message.getString();
         String translated = Translation.tr(raw);
