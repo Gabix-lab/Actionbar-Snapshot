@@ -33,24 +33,50 @@ public final class Translation {
 
     private static Boolean english;
 
+    /** Language code the cached value belongs to, so a language change is noticed. */
+    private static String cachedLanguage;
+
     private Translation() {
+    }
+
+    /**
+     * Current game language code, or null before the client has one.
+     *
+     * <p>Read on every {@link #tr(String)} call is fine: it is a field read and
+     * a string identity check, and the result only changes when the player
+     * picks another language in the options.</p>
+     */
+    private static String currentLanguage() {
+        try {
+            MinecraftClient client = MinecraftClient.getInstance();
+            if (client != null && client.getLanguageManager() != null) {
+                return client.getLanguageManager().getLanguage();
+            }
+        } catch (Throwable ignored) {
+            // Before the client exists there is no language yet.
+        }
+        return null;
     }
 
     /** True when the game is running in a language other than Hungarian. */
     public static boolean isEnglish() {
+        String language = currentLanguage();
+
+        // A language switch must not leave the old texts cached: the whole
+        // screen would stay in the previous language until a restart.
+        if (language != null && !language.equals(cachedLanguage)) {
+            invalidate();
+            cachedLanguage = language;
+            english = !language.toLowerCase(java.util.Locale.ROOT).startsWith("hu");
+            return english;
+        }
+
         Boolean known = english;
         if (known != null) return known;
 
-        boolean result = true;
-        try {
-            MinecraftClient client = MinecraftClient.getInstance();
-            if (client != null && client.getLanguageManager() != null) {
-                String code = client.getLanguageManager().getLanguage();
-                result = code == null || !code.toLowerCase(java.util.Locale.ROOT).startsWith("hu");
-            }
-        } catch (Throwable ignored) {
-            // Before the client exists we simply assume English.
-        }
+        boolean result = language == null
+                || !language.toLowerCase(java.util.Locale.ROOT).startsWith("hu");
+        cachedLanguage = language;
         english = result;
         return result;
     }
@@ -79,8 +105,20 @@ public final class Translation {
         String exactMatch = EXACT.get(text);
         if (exactMatch != null) return exactMatch;
 
-        // Fast path: no non-ASCII characters means no Hungarian phrase can match.
-        if (!hasHungarian(text)) return text;
+        // "§cMappa" is the same word as "Mappa" with a colour in front. Without
+        // this, the exact table would miss it and the phrase table would chew
+        // the word apart ("Felvételek" turning into "Recordingek").
+        int prefixEnd = colourPrefixEnd(text);
+        if (prefixEnd > 0) {
+            String body = text.substring(prefixEnd);
+            String bodyMatch = EXACT.get(body);
+            if (bodyMatch != null) return text.substring(0, prefixEnd) + bodyMatch;
+        }
+
+        // Fast path: a string with neither an accented letter nor a colour code
+        // cannot be one of ours. The colour code alone matters because chat
+        // messages are written in plain ASCII words ("Elmentve") behind one.
+        if (!hasHungarian(text) && prefixEnd == 0) return text;
 
         String out = text;
         for (Map.Entry<String, String> entry : ORDERED) {
@@ -89,6 +127,15 @@ public final class Translation {
             }
         }
         return out;
+    }
+
+    /** Index just past the leading {@code §x} codes, or 0 when there are none. */
+    private static int colourPrefixEnd(String text) {
+        int i = 0;
+        while (i + 1 < text.length() && text.charAt(i) == '\u00a7') {
+            i += 2;
+        }
+        return i > 0 && i < text.length() ? i : 0;
     }
 
     private static boolean hasHungarian(String text) {
@@ -123,6 +170,12 @@ public final class Translation {
         exact("Mentés", "Saving");
         exact("Be", "On");
 
+        // Recording tab. The tab itself is a phrase entry; these are the
+        // labels and buttons whose whole text is a single word or contains a
+        // colour code, so the accent-only fast path would miss them.
+        exact("Mappa", "Folder");
+        exact("Felvételek", "Recordings");
+
         // Toggle and slider labels: the colour code is part of the string.
         exact("§aBE", "§aON");
         exact("§cKI", "§cOFF");
@@ -148,6 +201,18 @@ public final class Translation {
         phrase("HUD Szerkesztő", "HUD Editor");
         phrase("Tűz Overlay Magasság", "Fire Overlay Height");
         phrase("Felvétel", "Recording");
+        phrase("Minőség", "Quality");
+        phrase("Kocka / másodperc", "Frames per second");
+        phrase("Képminőség", "Image quality");
+        phrase("REC jelzés mutatása", "Show REC indicator");
+        phrase("Mappa megnyitása", "Open folder");
+        phrase("Indítás / leállítás", "Start / stop");
+        phrase("A felvétel leállt.", "Recording stopped.");
+        phrase("A felvétel nem indult el.", "The recording could not start.");
+        phrase("Ellenőrizd a mappát a beállításokban.", "Check the folder in the config.");
+        phrase("Elmentve:", "Saved:");
+        phrase(" kocka)", " frames)");
+        phrase("Felvétel →", "Recording →");
         phrase("Általános", "General");
         phrase("Teljesítmény", "Performance");
         phrase("Vizuális", "Visual");
@@ -250,6 +315,8 @@ public final class Translation {
         phrase("Húzás = Mozgatás | Görgő = Méretezés | Mágneses igazítás bekapcsolva",
                 "Drag = Move | Wheel = Scale | Snapping on");
         phrase("Nincsenek item presetek", "No item presets");
+        phrase("Alap", "Default");
+        phrase("Visszaállítás alapértékre", "Restore the default value");
 
         // --- Chat and status messages ---
         phrase("Actionbar Config Megnyitása", "Open Actionbar Config");

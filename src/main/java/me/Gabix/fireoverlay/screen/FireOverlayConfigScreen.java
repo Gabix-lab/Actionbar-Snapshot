@@ -47,6 +47,17 @@ public class FireOverlayConfigScreen extends Screen {
                 this.client.setScreen(this.parent);
             }
         }).dimensions(this.width / 2 - 40, SLIDER_Y + SLIDER_HEIGHT + 20, 80, 20).build());
+
+        // Reset chip next to "Kész": restores the default overlay height.
+        this.addDrawableChild(ButtonWidget.builder(
+                Text.literal("§c↺ " + me.Gabix.core.Translation.tr("Alap")),
+                button -> {
+                    this.config.fireOverlayHeight = StorageConfig.defaults().fireOverlayHeight;
+                    me.Gabix.core.StorageConfigSaver.requestSave(this.config);
+                }
+        ).tooltip(net.minecraft.client.gui.tooltip.Tooltip.of(
+                Text.literal(me.Gabix.core.Translation.tr("Visszaállítás alapértékre"))
+        )).dimensions(this.width / 2 + 45, SLIDER_Y + SLIDER_HEIGHT + 20, 70, 20).build());
     }
 
     @Override

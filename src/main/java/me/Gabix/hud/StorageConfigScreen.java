@@ -171,7 +171,8 @@ public class StorageConfigScreen extends Screen {
             }
         }
 
-        if (button == 0 && isShiftHoveringList(mouseX, mouseY)) {
+        if (button == 0 && isShiftHoveringList(mouseX, mouseY)
+                && listWidget.resetAt(mouseX, mouseY) == null) {
             var command = buildGiveCommand(listWidget.getHoveredEntry(mouseX, mouseY));
             if (command != null) {
                 client.player.networkHandler.sendCommand(command);
@@ -421,6 +422,7 @@ public class StorageConfigScreen extends Screen {
             RecordingQualityEntry(StorageConfig c) {
                 slider = new RecordingQualitySlider(0, 0, 140, 18, c);
                 children.add(slider); selectables.add(slider);
+                reset(d -> c.recordingQuality = d.recordingQuality);
             }
             @Override public boolean mouseClicked(double mx, double my, int b) { return slider.mouseClicked(mx, my, b); }
             @Override public boolean mouseDragged(double mx, double my, int b, double dx, double dy) { return slider.mouseDragged(mx, my, b, dx, dy); }
@@ -435,7 +437,7 @@ public class StorageConfigScreen extends Screen {
             public void render(MatrixStack m, int i, int y, int x, int w, int h, int mx, int my, boolean hov, float d) {
             //?}
                 fillBg(m, x, y, w, h, 0x44AA2222);
-                label(m, "§cQuality", x + 10, y + 5);
+                label(m, "§cMinőség", x + 10, y + 5);
                 slider.setX(x + w - 148); slider.setY(y + 1); GuiCompat.renderWidget(slider, m, mx, my, d);
             }
         }
@@ -445,6 +447,7 @@ public class StorageConfigScreen extends Screen {
             RecordingFpsEntry(StorageConfig c) {
                 slider = new RecordingFpsSlider(0, 0, 140, 18, c);
                 children.add(slider); selectables.add(slider);
+                reset(d -> c.recordingFps = d.recordingFps);
             }
             @Override public boolean mouseClicked(double mx, double my, int b) { return slider.mouseClicked(mx, my, b); }
             @Override public boolean mouseDragged(double mx, double my, int b, double dx, double dy) { return slider.mouseDragged(mx, my, b, dx, dy); }
@@ -459,7 +462,7 @@ public class StorageConfigScreen extends Screen {
             public void render(MatrixStack m, int i, int y, int x, int w, int h, int mx, int my, boolean hov, float d) {
             //?}
                 fillBg(m, x, y, w, h, 0x44AA2222);
-                label(m, "§cFrames per second", x + 10, y + 5);
+                label(m, "§cKocka / másodperc", x + 10, y + 5);
                 slider.setX(x + w - 148); slider.setY(y + 1); GuiCompat.renderWidget(slider, m, mx, my, d);
             }
         }
@@ -469,6 +472,7 @@ public class StorageConfigScreen extends Screen {
             RecordingJpegEntry(StorageConfig c) {
                 slider = new RecordingJpegSlider(0, 0, 140, 18, c);
                 children.add(slider); selectables.add(slider);
+                reset(d -> c.recordingJpegQuality = d.recordingJpegQuality);
             }
             @Override public boolean mouseClicked(double mx, double my, int b) { return slider.mouseClicked(mx, my, b); }
             @Override public boolean mouseDragged(double mx, double my, int b, double dx, double dy) { return slider.mouseDragged(mx, my, b, dx, dy); }
@@ -483,7 +487,7 @@ public class StorageConfigScreen extends Screen {
             public void render(MatrixStack m, int i, int y, int x, int w, int h, int mx, int my, boolean hov, float d) {
             //?}
                 fillBg(m, x, y, w, h, 0x44AA2222);
-                label(m, "§cImage quality", x + 10, y + 5);
+                label(m, "§cKépminőség", x + 10, y + 5);
                 slider.setX(x + w - 148); slider.setY(y + 1); GuiCompat.renderWidget(slider, m, mx, my, d);
             }
         }
@@ -495,6 +499,7 @@ public class StorageConfigScreen extends Screen {
                         () -> c.recordingShowIndicator,
                         v -> { c.recordingShowIndicator = v; StorageConfigSaver.requestSave(c); },
                         "§aON", "§cOFF"));
+                reset(d -> c.recordingShowIndicator = d.recordingShowIndicator);
             }
             //? if >=1.20 {
             /*@Override
@@ -504,7 +509,7 @@ public class StorageConfigScreen extends Screen {
             public void render(MatrixStack m, int i, int y, int x, int w, int h, int mx, int my, boolean hov, float d) {
             //?}
                 fillBg(m, x, y, w, h, 0x44AA2222);
-                label(m, "§cShow REC indicator", x + 10, y + 5);
+                label(m, "§cREC jelzés mutatása", x + 10, y + 5);
                 toggle.setX(x + w - 60); toggle.setY(y + 1); GuiCompat.renderWidget(toggle, m, mx, my, d);
             }
         }
@@ -513,7 +518,7 @@ public class StorageConfigScreen extends Screen {
             private final TextFieldWidget field;
             RecordingFolderEntry(StorageConfig c) {
                 field = new TextFieldWidget(StorageConfigScreen.this.textRenderer, 0, 0, 200, 16,
-                        Text.literal("Folder"));
+                        Text.literal("Mappa"));
                 field.setMaxLength(200);
                 field.setText(c.recordingFolder == null ? "recordings" : c.recordingFolder);
                 field.setChangedListener(t -> {
@@ -522,6 +527,7 @@ public class StorageConfigScreen extends Screen {
                     StorageConfigSaver.requestSave(c);
                 });
                 children.add(field);
+                reset(d -> c.recordingFolder = d.recordingFolder);
             }
             //? if >=1.20 {
             /*@Override
@@ -531,7 +537,7 @@ public class StorageConfigScreen extends Screen {
             public void render(MatrixStack m, int i, int y, int x, int w, int h, int mx, int my, boolean hov, float d) {
             //?}
                 fillBg(m, x, y, w, h, 0x44AA2222);
-                label(m, "§cFolder", x + 10, y + 5);
+                label(m, "§cMappa", x + 10, y + 5);
                 field.setX(x + 70); field.setY(y + 1); GuiCompat.renderWidget(field, m, mx, my, d);
             }
             @Override public boolean mouseClicked(double mx, double my, int b) {
@@ -548,7 +554,7 @@ public class StorageConfigScreen extends Screen {
         private class RecordingOpenFolderEntry extends BaseEntry {
             private final ButtonWidget open;
             RecordingOpenFolderEntry(StorageConfig c) {
-                open = track(ButtonWidget.builder(Text.literal(Translation.tr("§aOpen folder")), b -> {
+                open = track(ButtonWidget.builder(Text.literal("§aMappa megnyitása"), b -> {
                     java.io.File folder = me.Gabix.recording.RecordingMod.resolveFolder(c);
                     if (!folder.exists()) folder.mkdirs();
                     me.Gabix.recording.RecordingMod.openFolder(folder);
@@ -562,7 +568,7 @@ public class StorageConfigScreen extends Screen {
             public void render(MatrixStack m, int i, int y, int x, int w, int h, int mx, int my, boolean hov, float d) {
             //?}
                 fillBg(m, x, y, w, h, 0x44AA2222);
-                label(m, "§cRecordings", x + 10, y + 5);
+                label(m, "§cFelvételek", x + 10, y + 5);
                 open.setX(x + w - 140); open.setY(y + 1); GuiCompat.renderWidget(open, m, mx, my, d);
             }
         }
@@ -570,7 +576,7 @@ public class StorageConfigScreen extends Screen {
         private class RecordingStatusEntry extends BaseEntry {
             private final ButtonWidget toggleBtn;
             RecordingStatusEntry(StorageConfig c) {
-                toggleBtn = track(ButtonWidget.builder(Text.literal(Translation.tr("§cStart / stop")), b ->
+                toggleBtn = track(ButtonWidget.builder(Text.literal("§cIndítás / leállítás"), b ->
                         RecordingKeyNames.toggle()).dimensions(0, 0, 130, 18).build());
             }
             //? if >=1.20 {
@@ -596,6 +602,77 @@ public class StorageConfigScreen extends Screen {
         int getTop()    { return top; }
         int getBottom() { return bottom; }
 
+        /** Small ↺ chip that sits in the gutter left of a row. */
+        private int resetX(int rowX) {
+            return Math.max(left + 2, rowX - 22);
+        }
+
+        private BaseEntry resetAt(double mx, double my) {
+            for (int i = 0; i < children().size(); i++) {
+                var e = children().get(i);
+                if (!(e instanceof BaseEntry be) || !be.hasReset()) continue;
+                int cx = resetX(getRowLeft());
+                int cy = getRowTop(i);
+                if (cy < top || cy + 18 > bottom) continue;
+                if (mx >= cx && mx < cx + 18 && my >= cy && my < cy + 18) return be;
+            }
+            return null;
+        }
+
+        //? if >=1.20 {
+        /*@Override
+        public void render(DrawContext m, int mx, int my, float d) {
+            super.render(m, mx, my, d);
+            renderResetChips(m, mx, my);
+        }
+        *///?} else {
+        @Override
+        public void render(MatrixStack m, int mx, int my, float d) {
+            super.render(m, mx, my, d);
+            renderResetChips(m, mx, my);
+        }
+        //?}
+
+        //? if >=1.20 {
+        /*private void renderResetChips(DrawContext m, int mx, int my) {
+        *///?} else {
+        private void renderResetChips(MatrixStack m, int mx, int my) {
+        //?}
+            int rowX = getRowLeft();
+            for (int i = 0; i < children().size(); i++) {
+                var e = children().get(i);
+                if (!(e instanceof BaseEntry be) || !be.hasReset()) continue;
+                int y = getRowTop(i);
+                if (y < top || y + 18 > bottom) continue;
+                int x = resetX(rowX);
+                boolean hov = mx >= x && mx < x + 18 && my >= y && my < y + 18;
+                GuiCompat.fill(m, x, y, x + 18, y + 16, hov ? 0xCCAA2222 : 0x88000000);
+                GuiCompat.drawCenteredText(StorageConfigScreen.this.textRenderer, m,
+                        Text.literal(hov ? "§f↺" : "§7↺"), x + 9, y + 4, 0xFFFFFF);
+            }
+        }
+
+        @Override
+        public boolean mouseClicked(double mx, double my, int b) {
+            if (b == 0) {
+                BaseEntry target = resetAt(mx, my);
+                if (target != null) {
+                    target.applyReset();
+                    refreshRows();
+                    return true;
+                }
+            }
+            return super.mouseClicked(mx, my, b);
+        }
+
+        /** Rebuilds the rows from the config so sliders and buttons show reset values. */
+        void refreshRows() {
+            double scroll = getScrollAmount();
+            clearEntries();
+            buildEntries(StorageConfigScreen.this.config, StorageConfigScreen.this.currentCategory);
+            setScrollAmount(scroll);
+        }
+
         void toggleLevels(LeveledItemHeaderEntry header, StorageConfig.LeveledItemPreset preset) {
             if (preset.levels == null || preset.levels.isEmpty()) return;
             var idx = children().indexOf(header);
@@ -619,9 +696,34 @@ public class StorageConfigScreen extends Screen {
         abstract class BaseEntry extends Entry {
             protected final List<Element> children = new ArrayList<>();
             protected final List<Selectable> selectables = new ArrayList<>();
+            /** Restores this row's config fields to their defaults; null = no reset chip. */
+            private Runnable resetAction;
 
             @Override public List<? extends Element> children() { return children; }
             @Override public List<? extends Selectable> selectableChildren() { return selectables; }
+
+            /**
+             * Marks the row as resettable. {@code restore} receives the default config
+             * and copies the fields this row edits back onto the live config.
+             */
+            protected void reset(Consumer<StorageConfig> restore) {
+                reset(restore, null);
+            }
+
+            /** Same as {@link #reset(Consumer)}, plus a hook for runtime side effects. */
+            protected void reset(Consumer<StorageConfig> restore, Runnable afterReset) {
+                this.resetAction = () -> {
+                    restore.accept(StorageConfig.defaults());
+                    StorageConfigSaver.requestSave(StorageConfigScreen.this.config);
+                    if (afterReset != null) afterReset.run();
+                };
+            }
+
+            boolean hasReset() { return resetAction != null; }
+
+            void applyReset() {
+                if (resetAction != null) resetAction.run();
+            }
 
             protected <T extends ButtonWidget> T track(T b) {
                 children.add(b); selectables.add(b); return b;
@@ -738,6 +840,7 @@ public class StorageConfigScreen extends Screen {
                         () -> c.autoBossDetection,
                         v -> { c.autoBossDetection = v; StorageConfigSaver.requestSave(c); },
                         "§aBE", "§cKI"));
+                reset(d -> c.autoBossDetection = d.autoBossDetection);
             }
             //? if >=1.20 {
             /*@Override
@@ -763,6 +866,7 @@ public class StorageConfigScreen extends Screen {
                     b.setMessage(Text.literal(c.selectedBossNotification));
                     StorageConfigSaver.requestSave(c);
                 }).dimensions(0, 0, 110, 18).build());
+                reset(d -> c.selectedBossNotification = d.selectedBossNotification);
             }
             //? if >=1.20 {
             /*@Override
@@ -784,6 +888,7 @@ public class StorageConfigScreen extends Screen {
                         () -> c.showMana, v -> { c.showMana = v; StorageConfigSaver.requestSave(c); }, "§aBE", "§cKI"));
                 dmg  = track(toggleButton(50,
                         () -> c.showDamage, v -> { c.showDamage = v; StorageConfigSaver.requestSave(c); }, "§aBE", "§cKI"));
+                reset(d -> { c.showMana = d.showMana; c.showDamage = d.showDamage; });
             }
             //? if >=1.20 {
             /*@Override
@@ -807,6 +912,7 @@ public class StorageConfigScreen extends Screen {
                         () -> c.cooldownReadyText,
                         v -> { c.cooldownReadyText = v; StorageConfigSaver.requestSave(c); },
                         "§eKész felirat", "§a✔ Pipa"));
+                reset(d -> c.cooldownReadyText = d.cooldownReadyText);
             }
             //? if >=1.20 {
             /*@Override
@@ -828,6 +934,7 @@ public class StorageConfigScreen extends Screen {
                         () -> c.showFps, v -> { c.showFps = v; StorageConfigSaver.requestSave(c); }, "§aFPS BE", "§cFPS KI"));
                 cps = track(toggleButton(80,
                         () -> c.showCps, v -> { c.showCps = v; StorageConfigSaver.requestSave(c); }, "§aCPS BE", "§cCPS KI"));
+                reset(d -> { c.showFps = d.showFps; c.showCps = d.showCps; });
             }
             //? if >=1.20 {
             /*@Override
@@ -853,6 +960,7 @@ public class StorageConfigScreen extends Screen {
                         () -> c.showArrowAps, v -> { c.showArrowAps = v; StorageConfigSaver.requestSave(c); }, "§aNYÍL BE", "§cNYÍL KI"));
                 totems = track(toggleButton(80,
                         () -> c.showTotems, v -> { c.showTotems = v; StorageConfigSaver.requestSave(c); }, "§aTOTEM BE", "§cTOTEM KI"));
+                reset(d -> { c.showArrowAps = d.showArrowAps; c.showTotems = d.showTotems; });
             }
             //? if >=1.20 {
             /*@Override
@@ -878,6 +986,7 @@ public class StorageConfigScreen extends Screen {
                         () -> c.showLidercTimer,
                         v -> { c.showLidercTimer = v; StorageConfigSaver.requestSave(c); },
                         "§aBE", "§cKI"));
+                reset(d -> c.showLidercTimer = d.showLidercTimer);
             }
 
             //? if >=1.20 {
@@ -915,6 +1024,13 @@ public class StorageConfigScreen extends Screen {
                             "§a" + idx, "§c" + idx);
                     slots.add(b); track(b);
                 }
+                reset(d -> {
+                    c.offhandSlotEnabled = d.offhandSlotEnabled;
+                    if (d.hudSlotsEnabled != null)
+                        System.arraycopy(d.hudSlotsEnabled, 0,
+                                c.hudSlotsEnabled, 0,
+                                Math.min(d.hudSlotsEnabled.length, c.hudSlotsEnabled.length));
+                });
             }
             //? if >=1.20 {
             /*@Override
@@ -938,6 +1054,7 @@ public class StorageConfigScreen extends Screen {
             NoRenderInactiveEntry(StorageConfig c) {
                 btn = track(toggleButton(50,
                         () -> c.noRenderOnInactive, v -> { c.noRenderOnInactive = v; StorageConfigSaver.requestSave(c); }, "§aBE", "§cKI"));
+                reset(d -> c.noRenderOnInactive = d.noRenderOnInactive);
             }
             //? if >=1.20 {
             /*@Override
@@ -957,6 +1074,7 @@ public class StorageConfigScreen extends Screen {
             MuteOnInactiveEntry(StorageConfig c) {
                 btn = track(toggleButton(50,
                         () -> c.muteOnInactive, v -> { c.muteOnInactive = v; StorageConfigSaver.requestSave(c); }, "§aBE", "§cKI"));
+                reset(d -> c.muteOnInactive = d.muteOnInactive);
             }
             //? if >=1.20 {
             /*@Override
@@ -977,6 +1095,7 @@ public class StorageConfigScreen extends Screen {
                 btn = track(toggleButton(50,
                         () -> c.pauseHudOnInactive,
                         v -> { c.pauseHudOnInactive = v; StorageConfigSaver.requestSave(c); }, "§aBE", "§cKI"));
+                reset(d -> c.pauseHudOnInactive = d.pauseHudOnInactive);
             }
             //? if >=1.20 {
             /*@Override
@@ -997,6 +1116,7 @@ public class StorageConfigScreen extends Screen {
                 btn = track(toggleButton(50,
                         () -> c.pauseBossMonitorOnInactive,
                         v -> { c.pauseBossMonitorOnInactive = v; StorageConfigSaver.requestSave(c); }, "§aBE", "§cKI"));
+                reset(d -> c.pauseBossMonitorOnInactive = d.pauseBossMonitorOnInactive);
             }
             //? if >=1.20 {
             /*@Override
@@ -1017,6 +1137,7 @@ public class StorageConfigScreen extends Screen {
                 btn = track(toggleButton(50,
                         () -> c.pauseChunkLoadingOnInactive,
                         v -> { c.pauseChunkLoadingOnInactive = v; StorageConfigSaver.requestSave(c); }, "§aBE", "§cKI"));
+                reset(d -> c.pauseChunkLoadingOnInactive = d.pauseChunkLoadingOnInactive);
             }
             //? if >=1.20 {
             /*@Override
@@ -1043,6 +1164,7 @@ public class StorageConfigScreen extends Screen {
                 slider = new RenderScaleSlider(0, 0, 130, 18, c);
                 children.add(slider);
                 selectables.add(slider);
+                reset(d -> { c.downscaleOnInactive = d.downscaleOnInactive; c.inactiveResolutionScale = d.inactiveResolutionScale; });
             }
 
             //? if >=1.20 {
@@ -1097,6 +1219,12 @@ public class StorageConfigScreen extends Screen {
                     } catch (NumberFormatException e) { field.setEditableColor(0xFF5555); }
                 });
                 children.add(field);
+                reset(d -> {
+                    c.fpsLimitOnInactive = d.fpsLimitOnInactive;
+                    c.fpsLimitMinutes = d.fpsLimitMinutes;
+                    c.fpsLimitSeconds = d.fpsLimitSeconds;
+                    c.fpsLimitValue = d.fpsLimitValue;
+                });
             }
             //? if >=1.20 {
             /*@Override
@@ -1134,6 +1262,7 @@ public class StorageConfigScreen extends Screen {
                 btn = track(toggleButton(50,
                         () -> c.fpsLimitImmediateOnInactive,
                         v -> { c.fpsLimitImmediateOnInactive = v; StorageConfigSaver.requestSave(c); }, "§aBE", "§cKI"));
+                reset(d -> c.fpsLimitImmediateOnInactive = d.fpsLimitImmediateOnInactive);
             }
             //? if >=1.20 {
             /*@Override
@@ -1154,6 +1283,7 @@ public class StorageConfigScreen extends Screen {
                 btn = track(toggleButton(50,
                         () -> c.chunkLoadOptimization,
                         v -> { c.chunkLoadOptimization = v; StorageConfigSaver.requestSave(c); }, "§aBE", "§cKI"));
+                reset(d -> c.chunkLoadOptimization = d.chunkLoadOptimization);
             }
             //? if >=1.20 {
             /*@Override
@@ -1173,6 +1303,7 @@ public class StorageConfigScreen extends Screen {
             ChunkBudgetEntry(StorageConfig c) {
                 slider = new ChunkBudgetSlider(0, 0, 220, 18, c);
                 children.add(slider); selectables.add(slider);
+                reset(d -> c.chunkBuildBudget = d.chunkBuildBudget);
             }
             @Override public boolean mouseClicked(double mx, double my, int b) { return slider.mouseClicked(mx, my, b); }
             @Override public boolean mouseDragged(double mx, double my, int b, double dx, double dy) { return slider.mouseDragged(mx, my, b, dx, dy); }
@@ -1198,6 +1329,7 @@ public class StorageConfigScreen extends Screen {
                 btn = track(toggleButton(50,
                         () -> c.chunkDistancePriority,
                         v -> { c.chunkDistancePriority = v; StorageConfigSaver.requestSave(c); }, "§aBE", "§cKI"));
+                reset(d -> c.chunkDistancePriority = d.chunkDistancePriority);
             }
             //? if >=1.20 {
             /*@Override
@@ -1218,6 +1350,7 @@ public class StorageConfigScreen extends Screen {
                 btn = track(toggleButton(50,
                         () -> c.chunkOcclusionCulling,
                         v -> { c.chunkOcclusionCulling = v; StorageConfigSaver.requestSave(c); }, "§aBE", "§cKI"));
+                reset(d -> c.chunkOcclusionCulling = d.chunkOcclusionCulling);
             }
             //? if >=1.20 {
             /*@Override
@@ -1238,6 +1371,7 @@ public class StorageConfigScreen extends Screen {
                 btn = track(toggleButton(50,
                         () -> c.chunkLodEnabled,
                         v -> { c.chunkLodEnabled = v; StorageConfigSaver.requestSave(c); }, "§aBE", "§cKI"));
+                reset(d -> c.chunkLodEnabled = d.chunkLodEnabled);
             }
             //? if >=1.20 {
             /*@Override
@@ -1258,6 +1392,7 @@ public class StorageConfigScreen extends Screen {
                 btn = track(toggleButton(50,
                         () -> c.chunkFadeInEnabled,
                         v -> { c.chunkFadeInEnabled = v; StorageConfigSaver.requestSave(c); }, "§aBE", "§cKI"));
+                reset(d -> c.chunkFadeInEnabled = d.chunkFadeInEnabled);
             }
             //? if >=1.20 {
             /*@Override
@@ -1277,6 +1412,7 @@ public class StorageConfigScreen extends Screen {
             ChunkFadeDurationEntry(StorageConfig c) {
                 slider = new ChunkFadeSlider(0, 0, 220, 18, c);
                 children.add(slider); selectables.add(slider);
+                reset(d -> c.chunkFadeInDurationMs = d.chunkFadeInDurationMs);
             }
             @Override public boolean mouseClicked(double mx, double my, int b) { return slider.mouseClicked(mx, my, b); }
             @Override public boolean mouseDragged(double mx, double my, int b, double dx, double dy) { return slider.mouseDragged(mx, my, b, dx, dy); }
@@ -1302,6 +1438,7 @@ public class StorageConfigScreen extends Screen {
                 btn = track(toggleButton(50,
                         () -> c.chunkFadeInUseSkip,
                         v -> { c.chunkFadeInUseSkip = v; StorageConfigSaver.requestSave(c); }, "§aBE", "§cKI"));
+                reset(d -> c.chunkFadeInUseSkip = d.chunkFadeInUseSkip);
             }
             //? if >=1.20 {
             /*@Override
@@ -1321,6 +1458,7 @@ public class StorageConfigScreen extends Screen {
             ChunkFadeSkipEntry(StorageConfig c) {
                 slider = new ChunkFadeSkipSlider(0, 0, 220, 18, c);
                 children.add(slider); selectables.add(slider);
+                reset(d -> c.chunkFadeInSkipMs = d.chunkFadeInSkipMs);
             }
             @Override public boolean mouseClicked(double mx, double my, int b) { return slider.mouseClicked(mx, my, b); }
             @Override public boolean mouseDragged(double mx, double my, int b, double dx, double dy) { return slider.mouseDragged(mx, my, b, dx, dy); }
@@ -1346,6 +1484,7 @@ public class StorageConfigScreen extends Screen {
                 btn = track(toggleButton(50,
                         () -> c.hideBlockBreakingParticles,
                         v -> { c.hideBlockBreakingParticles = v; StorageConfigSaver.requestSave(c); }, "§aBE", "§cKI"));
+                reset(d -> c.hideBlockBreakingParticles = d.hideBlockBreakingParticles);
             }
             //? if >=1.20 {
             /*@Override
@@ -1366,6 +1505,7 @@ public class StorageConfigScreen extends Screen {
                 btn = track(toggleButton(50,
                         () -> c.hideAllParticles,
                         v -> { c.hideAllParticles = v; StorageConfigSaver.requestSave(c); }, "§aBE", "§cKI"));
+                reset(d -> c.hideAllParticles = d.hideAllParticles);
             }
             //? if >=1.20 {
             /*@Override
@@ -1390,6 +1530,10 @@ public class StorageConfigScreen extends Screen {
                         StorageConfigScreen.this.client.setScreen(
                                 new FireOverlayConfigScreen(c, StorageConfigScreen.this));
                 }).dimensions(0, 0, 80, 18).build());
+                reset(d -> {
+                    c.hideFireOverlay = d.hideFireOverlay;
+                    c.fireOverlayHeight = d.fireOverlayHeight;
+                });
             }
             //? if >=1.20 {
             /*@Override
@@ -1416,6 +1560,10 @@ public class StorageConfigScreen extends Screen {
                             me.Gabix.motionblur.MotionBlurMod.setEnabled(v);
                         },
                         "§aBE", "§cKI"));
+                reset(d -> {
+                    c.motionBlurEnabled = d.motionBlurEnabled;
+                    me.Gabix.motionblur.MotionBlurMod.setEnabled(c.motionBlurEnabled);
+                });
             }
             //? if >=1.20 {
             /*@Override
@@ -1436,6 +1584,7 @@ public class StorageConfigScreen extends Screen {
             MotionBlurStrengthEntry(StorageConfig c) {
                 slider = new MotionBlurStrengthSlider(0, 0, 140, 18, c);
                 children.add(slider); selectables.add(slider);
+                reset(d -> c.motionBlurStrength = d.motionBlurStrength);
             }
             @Override public boolean mouseClicked(double mx, double my, int b) { return slider.mouseClicked(mx, my, b); }
             @Override public boolean mouseDragged(double mx, double my, int b, double dx, double dy) { return slider.mouseDragged(mx, my, b, dx, dy); }
@@ -1460,6 +1609,7 @@ public class StorageConfigScreen extends Screen {
             MotionBlurSamplesEntry(StorageConfig c) {
                 slider = new MotionBlurSamplesSlider(0, 0, 140, 18, c);
                 children.add(slider); selectables.add(slider);
+                reset(d -> c.motionBlurSamples = d.motionBlurSamples);
             }
             @Override public boolean mouseClicked(double mx, double my, int b) { return slider.mouseClicked(mx, my, b); }
             @Override public boolean mouseDragged(double mx, double my, int b, double dx, double dy) { return slider.mouseDragged(mx, my, b, dx, dy); }
@@ -1490,6 +1640,7 @@ public class StorageConfigScreen extends Screen {
                             StorageConfigSaver.requestSave(c); 
                         }, 
                         "§aBE", "§cKI"));
+                reset(d -> { c.hidePuaInTitle = d.hidePuaInTitle; c.hidePuaInSubtitle = d.hidePuaInSubtitle; });
             }
             //? if >=1.20 {
             /*@Override
@@ -1531,6 +1682,7 @@ public class StorageConfigScreen extends Screen {
                 btn = track(toggleButton(50,
                         () -> c.hideBlockTextures,
                         v -> { c.hideBlockTextures = v; StorageConfigSaver.requestSave(c); }, "§aBE", "§cKI"));
+                reset(d -> c.hideBlockTextures = d.hideBlockTextures);
             }
             //? if >=1.20 {
             /*@Override
