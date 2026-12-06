@@ -68,8 +68,8 @@ if ($LASTEXITCODE -ne 0 -or -not $branch) {
     Write-Host "HIBA: Nem git repo a jelenlegi mappa!" -ForegroundColor Red
     exit 1
 }
-if ($branch -ne "main" -and $branch -ne "master") {
-    Write-Host "FIGYELEM: Nem a main/master branch-en vagy: $branch" -ForegroundColor Yellow
+if ($branch -ne "main") {
+    Write-Host "FIGYELEM: Nem a main branch-en vagy: $branch" -ForegroundColor Yellow
     $ok = Read-Host "Biztosan release? (y/N)"
     if ($ok -ne "y") { exit 1 }
 }
@@ -139,9 +139,17 @@ if ($LASTEXITCODE -ne 0) {
     Write-Host "Nincs valtozas, commit kihagyva." -ForegroundColor Yellow
 }
 
-git pull --rebase
+git fetch origin $branch
 if ($LASTEXITCODE -ne 0) {
-    Write-Host "HIBA: git pull --rebase sikertelen (konfliktus?)" -ForegroundColor Red
+    Write-Host "HIBA: git fetch sikertelen!" -ForegroundColor Red
+    exit 1
+}
+
+$behind = git rev-list --count "HEAD..origin/$branch"
+if ($behind -ne "0") {
+    Write-Host "HIBA: A helyi $branch $behind committal le van maradva az origin/$branch mogott." -ForegroundColor Red
+    Write-Host "Frissitsd elobb (a tag a buildelt commithoz kerul):" -ForegroundColor Yellow
+    Write-Host "  git pull --ff-only" -ForegroundColor Gray
     exit 1
 }
 
@@ -151,7 +159,7 @@ if ($LASTEXITCODE -ne 0) {
     exit 1
 }
 
-git push
+git push origin "HEAD:$branch"
 if ($LASTEXITCODE -ne 0) {
     Write-Host "HIBA: git push sikertelen!" -ForegroundColor Red
     exit 1
@@ -164,10 +172,16 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 Write-Host "GitHub Release..." -ForegroundColor Yellow
+$releaseNotes = @"
+MVP v$Version - Minecraft 1.19.4 / 1.20 / 1.20.1
+
+Telepites: Fabric Loader 0.14+ es Fabric API. Dobd a mods mappaba:
+$($jar.Name)
+"@
 gh release create "v$Version" "$($jar.FullName)" `
     --repo $Repo `
     --title "v$Version" `
-    --notes "Release v$Version" `
+    --notes "$releaseNotes" `
     --latest `
     --target $branch
 
