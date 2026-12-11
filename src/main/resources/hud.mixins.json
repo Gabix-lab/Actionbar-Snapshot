@@ -10,7 +10,9 @@
     "InGameHudMixin",
     "TitleMixin",
     "ClientWorldMixin",
-    "ClickableWidgetMixin"
+    "ClickableWidgetMixin",
+    "ServerEntryMixin",
+    "KeyboardMixin"
   ],
   "injectors": {
     "defaultRequire": 1

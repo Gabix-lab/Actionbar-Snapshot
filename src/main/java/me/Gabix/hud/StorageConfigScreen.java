@@ -55,13 +55,32 @@ public class StorageConfigScreen extends Screen {
     }
 
     private final StorageConfig config;
+    private final Screen parent;
     private final StringBuilder secretBuffer = new StringBuilder();
     private Category currentCategory = Category.GENERAL;
     private ItemPresetListWidget listWidget;
 
     public StorageConfigScreen(StorageConfig config) {
+        this(config, null);
+    }
+
+    /**
+     * @param parent the screen to return to when closed, so the menu can also be
+     *               opened from the title screen or the pause menu
+     */
+    public StorageConfigScreen(StorageConfig config, Screen parent) {
         super(Text.literal("Actionbar Storage Beállítások"));
         this.config = config;
+        this.parent = parent;
+    }
+
+    @Override
+    public void close() {
+        if (client != null && parent != null) {
+            client.setScreen(parent);
+        } else {
+            super.close();
+        }
     }
 
     private static List<Category> visibleCategories() {

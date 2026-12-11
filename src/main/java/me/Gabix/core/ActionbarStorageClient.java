@@ -14,7 +14,6 @@ import me.Gabix.fireoverlay.FireOverlayMod;
 import me.Gabix.fpsreducer.FpsReducerMod;
 import me.Gabix.fullbright.FullbrightMod;
 import me.Gabix.hud.HudMod;
-import me.Gabix.hud.StorageConfigScreen;
 import me.Gabix.motionblur.MotionBlurMod;
 import me.Gabix.norender.NoRenderMod;
 import me.Gabix.soundreducer.SoundReducerMod;
@@ -41,6 +40,7 @@ import java.util.UUID;
 public class ActionbarStorageClient implements ClientModInitializer {
     private static ActionbarStorageClient instance;
     private static volatile StorageConfig config;
+    private static net.minecraft.client.option.KeyBinding configKeyBinding;
     private int globalTickCounter = 0;
     private int heartbeatCounter = 0;
     private int fetchCounter = 0;
@@ -52,6 +52,11 @@ public class ActionbarStorageClient implements ClientModInitializer {
             instance = new ActionbarStorageClient();
         }
         return instance;
+    }
+
+    /** A beallitasok menujet nyito billentyu (a jatekban es a fomenuben is). */
+    public static net.minecraft.client.option.KeyBinding getConfigKeyBinding() {
+        return configKeyBinding;
     }
 
     public static StorageConfig getConfig() {
@@ -130,7 +135,7 @@ public class ActionbarStorageClient implements ClientModInitializer {
             CloneManager.INSTANCE.reset();
         });
 
-        KeyBinding configKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+        configKeyBinding = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.mvp.openConfig", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, "MVP Mod"));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
@@ -157,11 +162,6 @@ public class ActionbarStorageClient implements ClientModInitializer {
             if (client.getSession() != null && fetchCounter >= 600) {
                 fetchCounter = 0;
                 ModServerClient.fetchUsersAsync();
-            }
-
-            while (configKey.wasPressed()) {
-                StorageConfig cfg = getConfig();
-                client.setScreen(new StorageConfigScreen(cfg));
             }
 
             int activeSlot = client.player.getInventory().selectedSlot;
