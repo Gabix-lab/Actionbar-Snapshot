@@ -13,14 +13,14 @@ import java.util.List;
 
 /**
  * Egy tárgy adatait másolja a vágólapra: az azonosítót, a darabszámot, a nevet
- * és a lore-t MiniMessage formátumban (hex színek, stílus-tagek), majd a teljes
- * NBT-t nyers SNBT-ként.
+ * és a lore-t klasszikus színkódokkal ({@code &}), majd a teljes NBT-t nyers
+ * SNBT-ként.
  *
  * <p>Példa egy színezett nevű és lore-os tárgyra:</p>
  * <pre>
- * minecraft:paper x1
- * name = &lt;bold&gt;&lt;#55ffff&gt;Téli Event kupon
- * lore[0] = &lt;#a8a8a8&gt;Csak a téli event alatt használható
+ * minecraft:paper x3
+ * name = &b&lTéli Event kupon
+ * lore[0] = &#A8A8A8Csak a téli event alatt használható
  * nbt = {display:{...},CustomModelData:1001}
  * </pre>
  *
@@ -36,13 +36,13 @@ public final class ItemClipboard {
 
         List<String> lines = new ArrayList<>();
         lines.add(Registries.ITEM.getId(stack.getItem()) + " x" + stack.getCount());
-        lines.add("name = " + MiniMessageText.of(stack.getName()));
+        lines.add("name = " + LegacyText.of(stack.getName()));
 
         NbtCompound display = stack.getSubNbt("display");
         if (display != null) {
             NbtList lore = display.getList("Lore", NbtElement.STRING_TYPE);
             for (int i = 0; i < lore.size(); i++) {
-                lines.add("lore[" + i + "] = " + MiniMessageText.of(parseText(lore.getString(i))));
+                lines.add("lore[" + i + "] = " + LegacyText.of(parseText(lore.getString(i))));
             }
         }
 
