@@ -400,6 +400,7 @@ public class StorageConfigScreen extends Screen {
                     } else {
                         addEntry(new HintEntry("§cDev eszközök kikapcsolva. §7A H/J/I/O/U billentyűk inaktívak."));
                     }
+                    addEntry(new HintEntry("Vidd az egeret egy tárgyra egy konténerben: az adatai a vágólapra kerülnek."));
 
                     boolean hasNormal = config.normalItems != null && !config.normalItems.isEmpty();
                     boolean hasLeveled = config.leveledItems != null && !config.leveledItems.isEmpty();
