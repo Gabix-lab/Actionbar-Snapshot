@@ -3,7 +3,6 @@ package me.Gabix.core;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import net.fabricmc.loader.api.FabricLoader;
-import me.Gabix.api.ConfigProvider;
 
 import java.io.File;
 import java.io.FileReader;
@@ -14,7 +13,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-public class StorageConfig implements ConfigProvider {
+public class StorageConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final File CONFIG_FILE = FabricLoader.getInstance().getConfigDir().resolve("ab-config.json").toFile();
     private static final StorageConfig DEFAULT_INSTANCE = new StorageConfig();
@@ -23,7 +22,6 @@ public class StorageConfig implements ConfigProvider {
     public transient List<ItemPreset> normalItems;
     public transient List<LeveledItemPreset> leveledItems;
     public transient String selectedBossNotification = "Ki";
-    public Map<String, String> customCharLabels = new LinkedHashMap<>();
     public boolean autoBossDetection = true;
     public boolean showMana = true;
     public boolean showDamage = true;
@@ -44,14 +42,77 @@ public class StorageConfig implements ConfigProvider {
     public float[] hudSlotsScale = {1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f};
     public boolean hideBlockBreakingParticles = false;
     public boolean hideAllParticles = false;
-    public boolean hideBlockTextures = false;
+    /**
+     * Fullbright: the vanilla gamma is reported as a value far above its slider.
+     *
+     * <p>Vanilla clamps gamma to 0..1 and even the maximum leaves caves dark, so
+     * the mixer forces the value instead of storing it. The flag lives here
+     * rather than in a static because the HUD menu draws it as a toggle row and
+     * the G key has to agree with that row across restarts. On by default, which
+     * is how the feature behaved while it lived in the optimizer mod.</p>
+     */
+    public boolean fullbright = true;
+    /**
+     * Draws the mod's HUD text with a drop shadow.
+     *
+     * <p>Vanilla's {@code drawWithShadow} renders every string twice: once
+     * offset by one pixel in the shadow colour, once normally. On a HUD with a
+     * dozen labels that is the largest part of the HUD's vertex work, so
+     * turning the shadow off measurably shortens the frame on text-heavy
+     * layouts. On by default, because it is what the HUD was designed with.</p>
+     */
+    public boolean hudTextShadow = true;
+    /** Skips the rain/snow pass entirely; a large win in weather while it lasts. */
+    public boolean hideWeather = false;
+    /** Skips the cloud pass; pure GPU saving, no effect on gameplay. */
+    public boolean hideClouds = false;
+    /** Skips the sky/fog dome pass. Looks like the void, saves the most in the open. */
+    public boolean hideSky = false;
+    /**
+     * Pulls the terrain fog in so the edge of the rendered chunks disappears
+     * into it.
+     *
+     * <p>Vanilla only renders chunks out to render distance minus one, while
+     * its fog only reaches full strength at the full render distance distance.
+     * With a low render distance or a wide FOV the terrain therefore ends in a
+     * hard silhouette in front of the fog. Ending the fog at the last rendered
+     * chunk ring instead hides that edge; the fog colour is the biome sky
+     * colour, so the terrain melts into the horizon.</p>
+     */
+    public boolean hideRenderEdge = true;
+    /**
+     * Removes the water fog, so the view under water stays clear.
+     *
+     * <p>Vanilla shortens the fog to a few blocks and tints it blue while the
+     * camera is submerged, which hides most of the world and costs a full fog
+     * pass. The water itself keeps its colour and the overlay stays; only the
+     * fog and its blue tint are skipped. Off by default, because the fog is
+     * what makes diving feel like diving.</p>
+     */
+    public boolean waterFogDisabled = false;
     public boolean hideFireOverlay = false;
     public int fireOverlayHeight = 100;
     public boolean hidePuaInTitle = false;
     public boolean hidePuaInSubtitle = false;
     public boolean muteOnInactive = false;
     public boolean pauseHudOnInactive = true;
-    public boolean pauseBossMonitorOnInactive = true;
+
+    /**
+     * Accent colour of the configuration screens, ARGB.
+     *
+     * <p>Both mods draw the same interface, and both read this one field, so the
+     * two menus keep looking like one product. The value is forced opaque when
+     * loading, because a transparent accent would make the switches unreadable.</p>
+     */
+    public int uiAccent = me.Gabix.ui.UiTheme.DEFAULT_ACCENT;
+    /** Panel opacity in percent, 40-100. Below 40 the text stops being legible. */
+    public int uiPanelOpacity = 86;
+    /** Row density: 0 = compact, 1 = normal, 2 = comfortable. */
+    public int uiDensity = 1;
+    /** Sliding switch knob and hover fades. Off = instant state changes. */
+    public boolean uiAnimations = true;
+    /** Interface typeface: default, uniform, alt or illageralt. */
+    public String uiFont = "default";
     public boolean pauseChunkLoadingOnInactive = false;
     public boolean chunkLoadOptimization = true;
     public int chunkBuildBudget = 2;
@@ -63,6 +124,13 @@ public class StorageConfig implements ConfigProvider {
     public boolean chunkFadeInUseSkip = false;
     public int chunkFadeInSkipMs = 0;
     public boolean chunkFadeInOnlyNewChunks = true;
+
+    /**
+     * Maximum chunk buffers uploaded to the GPU in one frame; 0 = vanilla
+     * (drain everything). Spreading the uploads flattens the streaming spikes
+     * that happen on world join and while flying fast.
+     */
+    public int chunkUploadLimit = 0;
     public boolean showFps = true;
     public boolean showCps = true;
     public int fpsX = 0;
@@ -95,8 +163,74 @@ public class StorageConfig implements ConfigProvider {
     public float offhandScale = 1.0f;
     public int maxFps = 260;
     public boolean vsyncEnabled = false;
-    public boolean downscaleOnInactive = false;
-    public int inactiveResolutionScale = 50;
+
+    /**
+     * Sleeps most of the frame interval and then spins for the last fraction
+     * of a millisecond, so a frame cap is hit accurately. Vanilla waits the
+     * whole remaining time with {@code glfwWaitEventsTimeout}, which overshoots
+     * by a millisecond or two and shows up as frame-time jitter.
+     */
+    public boolean smoothFramePacing = true;
+
+    /**
+     * Bumped when a new performance default has to be applied to configs that
+     * were written before the field existed. Gson leaves missing fields at
+     * their Java default (0/false), so a version marker is the only way to
+     * enable new defaults for existing players.
+     */
+    public int perfDefaultsVersion = 1;
+    /** Removes the vanilla 260 FPS cap while the window is focused. */
+    public boolean unlimitedFps = true;
+    /** Skips rendering entities beyond {@link #entityCullDistance}. */
+    public boolean entityCulling = true;
+    public int entityCullDistance = 64;
+
+    /**
+     * Extends the entity distance rule to other players. Off by default: on a
+     * PvP server the position of a distant player is useful information, and
+     * their models are cheap in small numbers. On a crowded hub it is the
+     * single largest remaining draw cost.
+     */
+    public boolean playerCulling = false;
+
+    /**
+     * Applies the distance rule to entities with a custom name as well.
+     *
+     * <p>Named entities are exempt from culling by default, because a name is
+     * usually a deliberate marker (a boss, a pet, a shop of a server). On a
+     * technical server those exemptions add up: holograms, tagged mobs and pet
+     * collections are exactly the entities that pile up, and each one costs a
+     * model render, a nametag layout and a shadow pass per frame. Off by
+     * default; the dragon and the wither stay visible either way.</p>
+     */
+    public boolean cullNamedEntities = false;
+    /** Skips block entity renderers (chests, signs, banners...) far away. */
+    public boolean blockEntityCulling = true;
+    public int blockEntityCullDistance = 64;
+
+    /**
+     * Skips the geometry build of particles beyond {@link #particleCullDistance}.
+     * Off by default: distant particles are a visual cue (beacons, boss
+     * effects, firework trails), but a farm or a large explosion can list
+     * thousands of them per frame.
+     */
+    public boolean particleCulling = false;
+    public int particleCullDistance = 48;
+
+    /**
+     * Skips the nametag of entities beyond {@link #nametagCullDistance}.
+     *
+     * <p>A nametag is not free: vanilla lays the text out, measures it, builds
+     * a background quad and draws it as its own batch, for every named entity
+     * inside 64 blocks. On a hub or a busy PvP spawn those labels are the
+     * second largest text cost after the mod's own HUD. Off by default: the
+     * name is gameplay information. Culled labels keep their model; only the
+     * floating text disappears.</p>
+     */
+    public boolean nametagCulling = false;
+    public int nametagCullDistance = 32;
+    /** Draws the frame-time / culling panel in the top-left corner. */
+    public boolean perfDiagnosticsOverlay = false;
 
     /** Recording: 0 = 480p, 1 = 720p, 2 = 1080p, 3 = native. */
     public int recordingQuality = 2;
@@ -109,6 +243,101 @@ public class StorageConfig implements ConfigProvider {
     /** Folder for the recordings, relative to the game directory when not absolute. */
     public String recordingFolder = "recordings";
 
+    // --- Section master switches -------------------------------------------
+    // Every section in the card grid is itself a card with an ON/OFF switch.
+    // Turning a section off masks all of its options at runtime (consumer
+    // reads are combined with the flag) and disables its cards in the menu.
+    // The stored option values are kept, so switching the section back on
+    // restores the previous setup. All sections start on.
+    public boolean sectionInactiveWindow = true;
+    public boolean sectionFpsLimit = true;
+    public boolean sectionMaxFps = true;
+    public boolean sectionCulling = true;
+    public boolean sectionSky = true;
+    public boolean sectionDiagnostics = true;
+    public boolean sectionChunkOptimization = true;
+    public boolean sectionChunkFade = true;
+    public boolean sectionParticles = true;
+    public boolean sectionWorld = true;
+    public boolean sectionMotionBlur = true;
+    public boolean sectionHudVisual = true;
+    public boolean sectionStats = true;
+    public boolean sectionRecording = true;
+    public boolean sectionSaving = true;
+    public boolean sectionBoss = true;
+    public boolean sectionDisplay = true;
+    public boolean sectionLighting = true;
+    public boolean sectionHudSlots = true;
+    public boolean sectionNormalItems = true;
+    public boolean sectionLeveledItems = true;
+
+    /** Section keys used by the menu cards; boolean fields stay public for Gson. */
+    public enum Section {
+        INACTIVE_WINDOW, FPS_LIMIT, MAX_FPS, CULLING, SKY, DIAGNOSTICS,
+        CHUNK_OPTIMIZATION, CHUNK_FADE, PARTICLES, WORLD, MOTION_BLUR, HUD_VISUAL, STATS,
+        RECORDING, SAVING, BOSS, DISPLAY, LIGHTING, HUD_SLOTS,
+        NORMAL_ITEMS, LEVELED_ITEMS
+    }
+
+    public boolean isSectionEnabled(Section section) {
+        if (section == null) return true;
+        switch (section) {
+            case INACTIVE_WINDOW: return sectionInactiveWindow;
+            case FPS_LIMIT: return sectionFpsLimit;
+            case MAX_FPS: return sectionMaxFps;
+            case CULLING: return sectionCulling;
+            case SKY: return sectionSky;
+            case DIAGNOSTICS: return sectionDiagnostics;
+            case CHUNK_OPTIMIZATION: return sectionChunkOptimization;
+            case CHUNK_FADE: return sectionChunkFade;
+            case PARTICLES: return sectionParticles;
+            case WORLD: return sectionWorld;
+            case MOTION_BLUR: return sectionMotionBlur;
+            case HUD_VISUAL: return sectionHudVisual;
+            case STATS: return sectionStats;
+            case RECORDING: return sectionRecording;
+            case SAVING: return sectionSaving;
+            case BOSS: return sectionBoss;
+            case DISPLAY: return sectionDisplay;
+            case LIGHTING: return sectionLighting;
+            case HUD_SLOTS: return sectionHudSlots;
+            case NORMAL_ITEMS: return sectionNormalItems;
+            case LEVELED_ITEMS: return sectionLeveledItems;
+            default: return true;
+        }
+    }
+
+    public void setSectionEnabled(Section section, boolean enabled) {
+        if (section == null) return;
+        switch (section) {
+            case INACTIVE_WINDOW: sectionInactiveWindow = enabled; break;
+            case FPS_LIMIT: sectionFpsLimit = enabled; break;
+            case MAX_FPS: sectionMaxFps = enabled; break;
+            case CULLING: sectionCulling = enabled; break;
+            case SKY: sectionSky = enabled; break;
+            case DIAGNOSTICS: sectionDiagnostics = enabled; break;
+            case CHUNK_OPTIMIZATION: sectionChunkOptimization = enabled; break;
+            case CHUNK_FADE: sectionChunkFade = enabled; break;
+            case PARTICLES: sectionParticles = enabled; break;
+            case WORLD: sectionWorld = enabled; break;
+            case MOTION_BLUR: sectionMotionBlur = enabled; break;
+            case HUD_VISUAL: sectionHudVisual = enabled; break;
+            case STATS: sectionStats = enabled; break;
+            case RECORDING: sectionRecording = enabled; break;
+            case SAVING: sectionSaving = enabled; break;
+            case BOSS: sectionBoss = enabled; break;
+            case DISPLAY: sectionDisplay = enabled; break;
+            case LIGHTING: sectionLighting = enabled; break;
+            case HUD_SLOTS: sectionHudSlots = enabled; break;
+            case NORMAL_ITEMS: sectionNormalItems = enabled; break;
+            case LEVELED_ITEMS: sectionLeveledItems = enabled; break;
+            default: break;
+        }
+    }
+
+    /** Item preset lists as the runtime should see them (empty when the section is off). */
+    public List<ItemPreset> activeNormalItems() { return sectionNormalItems ? normalItems : null; }
+    public List<LeveledItemPreset> activeLeveledItems() { return sectionLeveledItems ? leveledItems : null; }
     public StorageConfig() {
         this.selectedBossNotification = "Ki";
         this.normalItems = createDefaultNormalItems();
@@ -118,7 +347,6 @@ public class StorageConfig implements ConfigProvider {
         this.motionBlurSamples = 7;
     }
 
-    @Override
     public int getTargetBossDamage() {
         if (selectedBossNotification == null) return Integer.MAX_VALUE;
         switch (selectedBossNotification) {
@@ -286,14 +514,34 @@ public class StorageConfig implements ConfigProvider {
                 if (loaded.maxFps < 10) loaded.maxFps = 10;
                 if (loaded.maxFps > 260) loaded.maxFps = 260;
 
+                // Older configs predate the Max FPS pack. Turn the new
+                // performance features on once, then remember that it happened.
+                if (loaded.perfDefaultsVersion < 1) {
+                    loaded.perfDefaultsVersion = 1;
+                    loaded.unlimitedFps = true;
+                    loaded.entityCulling = true;
+                    loaded.entityCullDistance = 64;
+                    loaded.blockEntityCulling = true;
+                    loaded.blockEntityCullDistance = 64;
+                }
+                if (loaded.entityCullDistance < 16) loaded.entityCullDistance = 16;
+                if (loaded.entityCullDistance > 128) loaded.entityCullDistance = 128;
+                if (loaded.blockEntityCullDistance < 16) loaded.blockEntityCullDistance = 16;
+                if (loaded.blockEntityCullDistance > 128) loaded.blockEntityCullDistance = 128;
+                if (loaded.particleCullDistance < 16) loaded.particleCullDistance = 16;
+                if (loaded.particleCullDistance > 128) loaded.particleCullDistance = 128;
+                if (loaded.nametagCullDistance < 16) loaded.nametagCullDistance = 16;
+                if (loaded.nametagCullDistance > 128) loaded.nametagCullDistance = 128;
+
                 if (loaded.chunkBuildBudget < 1) loaded.chunkBuildBudget = 1;
                 if (loaded.chunkBuildBudget > 8) loaded.chunkBuildBudget = 8;
+                if (loaded.chunkUploadLimit < 0) loaded.chunkUploadLimit = 0;
+                if (loaded.chunkUploadLimit > 32) loaded.chunkUploadLimit = 32;
                 if (loaded.chunkFadeInDurationMs < 50) loaded.chunkFadeInDurationMs = 50;
                 if (loaded.chunkFadeInDurationMs > 1000) loaded.chunkFadeInDurationMs = 1000;
                 if (loaded.chunkFadeInSkipMs < 0) loaded.chunkFadeInSkipMs = 0;
                 if (loaded.chunkFadeInSkipMs > 500) loaded.chunkFadeInSkipMs = 500;
 
-                if (loaded.customCharLabels == null) loaded.customCharLabels = new LinkedHashMap<>();
                 if (loaded.recordingQuality < 0) loaded.recordingQuality = 0;
                 if (loaded.recordingQuality > 3) loaded.recordingQuality = 3;
                 if (loaded.recordingFps < 10) loaded.recordingFps = 10;
@@ -302,6 +550,26 @@ public class StorageConfig implements ConfigProvider {
                 if (loaded.recordingJpegQuality > 100) loaded.recordingJpegQuality = 100;
                 if (loaded.recordingFolder == null || loaded.recordingFolder.trim().isEmpty())
                     loaded.recordingFolder = "recordings";
+
+                // Appearance. A transparent or missing accent would leave the
+                // switches invisible, so every value is pulled back into range.
+                if ((loaded.uiAccent & 0xFF000000) != 0xFF000000) {
+                    loaded.uiAccent = (loaded.uiAccent & 0x00FFFFFF) | 0xFF000000;
+                }
+                // The old periwinkle was the previous default; move configs that
+                // never picked a custom accent onto the icon palette as well.
+                if (loaded.uiAccent == 0xFF7C6CFF) loaded.uiAccent = me.Gabix.ui.UiTheme.DEFAULT_ACCENT;
+                if (loaded.uiAccent == 0xFF000000) loaded.uiAccent = me.Gabix.ui.UiTheme.DEFAULT_ACCENT;
+                if (loaded.uiPanelOpacity < 40) loaded.uiPanelOpacity = 40;
+                if (loaded.uiPanelOpacity > 100) loaded.uiPanelOpacity = 100;
+                if (loaded.uiDensity < 0) loaded.uiDensity = 0;
+                if (loaded.uiDensity > 2) loaded.uiDensity = 2;
+                if (loaded.uiFont == null) loaded.uiFont = "default";
+                boolean knownFont = false;
+                for (String id : me.Gabix.ui.UiFont.IDS) {
+                    if (id.equals(loaded.uiFont)) { knownFont = true; break; }
+                }
+                if (!knownFont) loaded.uiFont = "default";
 
                 return loaded;
             }
@@ -371,58 +639,57 @@ public class StorageConfig implements ConfigProvider {
         }
     }
 
-    @Override public boolean isHudSlotEnabled(int slot) { return slot >= 0 && slot < 9 && hudSlotsEnabled[slot]; }
-    @Override public int getHudSlotX(int slot) { return slot >= 0 && slot < 9 ? hudSlotsX[slot] : 0; }
-    @Override public int getHudSlotY(int slot) { return slot >= 0 && slot < 9 ? hudSlotsY[slot] : 0; }
-    @Override public float getHudSlotScale(int slot) { return slot >= 0 && slot < 9 ? hudSlotsScale[slot] : 1.0f; }
-    @Override public boolean isOffhandEnabled() { return offhandSlotEnabled; }
-    @Override public int getOffhandX() { return offhandX; }
-    @Override public int getOffhandY() { return offhandY; }
-    @Override public float getOffhandScale() { return offhandScale; }
-    @Override public boolean showMana() { return showMana; }
-    @Override public boolean showDamage() { return showDamage; }
-    @Override public boolean showFps() { return showFps; }
-    @Override public boolean showCps() { return showCps; }
-    @Override public int getManaX() { return manaX; }
-    @Override public int getManaY() { return manaY; }
-    @Override public float getManaScale() { return manaScale; }
-    @Override public int getDamageX() { return damageX; }
-    @Override public int getDamageY() { return damageY; }
-    @Override public float getDamageScale() { return damageScale; }
-    @Override public int getFpsX() { return fpsX; }
-    @Override public int getFpsY() { return fpsY; }
-    @Override public float getFpsScale() { return fpsScale; }
-    @Override public int getCpsX() { return cpsX; }
-    @Override public int getCpsY() { return cpsY; }
-    @Override public float getCpsScale() { return cpsScale; }
-    @Override public boolean showArrowAps() { return showArrowAps; }
-    @Override public int getArrowX() { return arrowX; }
-    @Override public int getArrowY() { return arrowY; }
-    @Override public float getArrowScale() { return arrowScale; }
-    @Override public boolean showTotems() { return showTotems; }
-    @Override public int getTotemX() { return totemX; }
-    @Override public int getTotemY() { return totemY; }
-    @Override public float getTotemScale() { return totemScale; }
-    @Override public boolean showLidercTimer() { return showLidercTimer; }
-    @Override public int getLidercTimerX() { return lidercTimerX; }
-    @Override public int getLidercTimerY() { return lidercTimerY; }
-    @Override public float getLidercTimerScale() { return lidercTimerScale; }
-    @Override public boolean noRenderOnInactive() { return noRenderOnInactive; }
-    @Override public boolean fpsLimitOnInactive() { return fpsLimitOnInactive; }
-    @Override public boolean fpsLimitImmediateOnInactive() { return fpsLimitImmediateOnInactive; }
-    @Override public int fpsLimitMinutes() { return fpsLimitMinutes; }
-    @Override public int fpsLimitSeconds() { return fpsLimitSeconds; }
-    @Override public int fpsLimitValue() { return fpsLimitValue; }
-    @Override public boolean hideBlockBreakingParticles() { return hideBlockBreakingParticles; }
-    @Override public boolean hideAllParticles() { return hideAllParticles; }
-    @Override public boolean hideBlockTextures() { return hideBlockTextures; }
-    @Override public boolean hideFireOverlay() { return hideFireOverlay; }
-    @Override public int fireOverlayHeight() { return fireOverlayHeight; }
-    @Override public boolean hidePuaInTitle() { return hidePuaInTitle; }
-    @Override public boolean hidePuaInSubtitle() { return hidePuaInSubtitle; }
-    @Override public boolean muteOnInactive() { return muteOnInactive; }
-    @Override public boolean autoBossDetection() { return autoBossDetection; }
-    @Override public String selectedBossNotification() { return selectedBossNotification; }
-    @Override public int maxFps() { return maxFps; }
-    @Override public boolean vsyncEnabled() { return vsyncEnabled; }
+    public boolean isHudSlotEnabled(int slot) { return sectionHudSlots && slot >= 0 && slot < 9 && hudSlotsEnabled[slot]; }
+    public int getHudSlotX(int slot) { return slot >= 0 && slot < 9 ? hudSlotsX[slot] : 0; }
+    public int getHudSlotY(int slot) { return slot >= 0 && slot < 9 ? hudSlotsY[slot] : 0; }
+    public float getHudSlotScale(int slot) { return slot >= 0 && slot < 9 ? hudSlotsScale[slot] : 1.0f; }
+    public boolean isOffhandEnabled() { return sectionHudSlots && offhandSlotEnabled; }
+    public int getOffhandX() { return offhandX; }
+    public int getOffhandY() { return offhandY; }
+    public float getOffhandScale() { return offhandScale; }
+    public boolean showMana() { return sectionStats && showMana; }
+    public boolean showDamage() { return sectionStats && showDamage; }
+    public boolean showFps() { return sectionDisplay && showFps; }
+    public boolean showCps() { return sectionDisplay && showCps; }
+    public int getManaX() { return manaX; }
+    public int getManaY() { return manaY; }
+    public float getManaScale() { return manaScale; }
+    public int getDamageX() { return damageX; }
+    public int getDamageY() { return damageY; }
+    public float getDamageScale() { return damageScale; }
+    public int getFpsX() { return fpsX; }
+    public int getFpsY() { return fpsY; }
+    public float getFpsScale() { return fpsScale; }
+    public int getCpsX() { return cpsX; }
+    public int getCpsY() { return cpsY; }
+    public float getCpsScale() { return cpsScale; }
+    public boolean showArrowAps() { return sectionDisplay && showArrowAps; }
+    public int getArrowX() { return arrowX; }
+    public int getArrowY() { return arrowY; }
+    public float getArrowScale() { return arrowScale; }
+    public boolean showTotems() { return sectionDisplay && showTotems; }
+    public int getTotemX() { return totemX; }
+    public int getTotemY() { return totemY; }
+    public float getTotemScale() { return totemScale; }
+    public boolean showLidercTimer() { return sectionDisplay && showLidercTimer; }
+    public int getLidercTimerX() { return lidercTimerX; }
+    public int getLidercTimerY() { return lidercTimerY; }
+    public float getLidercTimerScale() { return lidercTimerScale; }
+    public boolean noRenderOnInactive() { return sectionInactiveWindow && noRenderOnInactive; }
+    public boolean fpsLimitOnInactive() { return sectionFpsLimit && fpsLimitOnInactive; }
+    public boolean fpsLimitImmediateOnInactive() { return sectionFpsLimit && fpsLimitImmediateOnInactive; }
+    public int fpsLimitMinutes() { return sectionFpsLimit ? fpsLimitMinutes : 0; }
+    public int fpsLimitSeconds() { return sectionFpsLimit ? fpsLimitSeconds : 0; }
+    public int fpsLimitValue() { return sectionFpsLimit ? fpsLimitValue : 0; }
+    public boolean hideBlockBreakingParticles() { return sectionParticles && hideBlockBreakingParticles; }
+    public boolean hideAllParticles() { return sectionParticles && hideAllParticles; }
+    public boolean hideFireOverlay() { return sectionWorld && hideFireOverlay; }
+    public int fireOverlayHeight() { return sectionWorld ? fireOverlayHeight : 100; }
+    public boolean hidePuaInTitle() { return sectionHudVisual && hidePuaInTitle; }
+    public boolean hidePuaInSubtitle() { return sectionHudVisual && hidePuaInSubtitle; }
+    public boolean muteOnInactive() { return sectionInactiveWindow && muteOnInactive; }
+    public boolean autoBossDetection() { return sectionBoss && autoBossDetection; }
+    public String selectedBossNotification() { return sectionBoss ? selectedBossNotification : "Ki"; }
+    public int maxFps() { return sectionMaxFps ? maxFps : 260; }
+    public boolean vsyncEnabled() { return sectionMaxFps && vsyncEnabled; }
 }

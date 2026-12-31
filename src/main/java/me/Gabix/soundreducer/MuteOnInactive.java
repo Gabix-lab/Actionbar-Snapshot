@@ -1,7 +1,7 @@
 package me.Gabix.soundreducer;
 
 import me.Gabix.api.WindowFocusListener;
-import me.Gabix.core.ActionbarStorageClient;
+import me.Gabix.core.ConfigStore;
 import me.Gabix.core.StorageConfig;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.sound.SoundCategory;
@@ -13,8 +13,8 @@ public class MuteOnInactive implements WindowFocusListener {
     @Override
     public void onFocusLost() {
         MinecraftClient client = MinecraftClient.getInstance();
-        StorageConfig config = ActionbarStorageClient.getConfig();
-        if (config == null || !config.muteOnInactive) {
+        StorageConfig config = ConfigStore.get();
+        if (config == null || !config.muteOnInactive()) {
             return;
         }
         if (client.options != null) {

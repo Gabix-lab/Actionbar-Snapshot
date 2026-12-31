@@ -1,47 +1,53 @@
 # MVP Mod
 
-Kliensoldali Fabric mod Minecraft **1.19.4**, **1.20** és **1.20.1** verziókra. Egyetlen univerzális JAR-ban tartalmazza mindhárom változatot, a Stonecutter relokálja és fűzi össze őket.
+Kliensoldali Fabric mod Minecraft **1.19.4**, **1.20** és **1.20.1** verziókra. A HUD és az FPS-optimalizáló egyetlen modba van beépítve (mod id: `mvp`): a csomagok ugyanabban a JAR-ban élnek, közös configgal (`config/ab-config.json`) és közös UI-val.
 
-A mod az actionbar szövegéből, a HUD-ból és a bossbar-okból dolgozik: saját HUD-ot rajzol (mana, sebzés, cooldownok, nyíl/totem számláló, FPS/CPS), és a játék beállításait hangolja, amikor az ablak inaktív.
+A JAR univerzális: egyetlen fájlban ott van mindhárom Minecraft-változat, a Stonecutter relokálja és fűzi össze őket.
 
 ## Telepítés
 
-1. Fabric Loader **0.14+** és **Fabric API** kell hozzá, plusz a **Satin** shader könyvtár (a univerzális JAR saját példányt tartalmaz, külön telepítés nem kötelező).
-2. Minecraft **1.19.4 / 1.20 / 1.20.1**, a **Mods** mappába be kell dobni a `MVP-<verzió>-universal.jar`-t.
+1. Fabric Loader **0.14+**, **Fabric API** és a megfelelő Minecraft-verzió kell hozzá. Más futásidejű függőség (owo-lib, Satin) nem szükséges: a menüket saját rajzoló kód adja, a motion blur saját shadert használ.
+2. Minecraft **1.19.4 / 1.20 / 1.20.1**, a **mods** mappába dobd be a JAR-t: `MVP-<verzió>-universal.jar`.
 3. A legfrissebb JAR a [Releases](https://github.com/Gabix-lab/Actionbar-Snapshot/releases/latest) oldalon van.
 
 ## Használat
 
-- **Jobb Shift** – a beállítóképernyő megnyitása játék közben.
-- **F9** – képernyőfelvétel indítása / leállítása (a billentyű átállítható a Controls menüben).
-- **K** – motion blur ki/be (a kapcsoló a config képernyőn is megvan, és mentődik). Az erősség és a mintaszám is állítható a config képernyőn.
-- A config a `config/ab-config.json` fájlba mentődik (a render scale beállítások a `config/renderscale.json`-ba).
+- **Jobb Shift** – a HUD beállítóképernyő megnyitása (Általános / Teljesítmény / Vizuális / Felvétel / Megjelenés fülek).
+- **Jobb Ctrl** – az optimalizáló menüje (Teljesítmény / Vizuális / Felvétel), ide visznek a HUD menü Teljesítmény / Vizuális / Felvétel fülei is.
+- **F9** – képernyőfelvétel indítása / leállítása.
+- **F8** – diagnosztika mentése a `logs/mvp-diag.txt` fájlba.
+- **K** – motion blur ki/be.
+- **G** – fullbright ki/be.
+- A billentyűk a Controls menüben átállíthatók; a config a `config/ab-config.json` fájlba mentődik.
 
 Főbb funkciók a beállítóképernyőn:
 
 | Csoport | Mit állít |
 | --- | --- |
-| HUD | mana, sebzés, cooldown kijelzés, 9 HUD slot (0 = offhand), pozíció/scale, FPS/CPS, nyíl/totem számláló, Lidérc cooldown |
+| HUD | cooldown kijelzés, 9 HUD slot (0 = offhand), pozíció/scale, FPS/CPS, nyíl/totem számláló, Liderc cooldown |
+| Világítás | fullbright (gamma felülírás), **G** billentyűvel is |
+| Mana és sebzés | a két box be/ki, X, Y és méret csúszkája; az értékeket a HUD olvassa az actionbarról |
 | Boss | auto boss felismerés, értesítés, bossbar monitor |
-| Inaktív ablak | HUD/BossMonitor/chunk mesh szüneteltetése, némítás, render felbontás csökkentése, auto FPS limit |
-| Optimalizálás | FPS limit, chunk build budget (betöltéskor automatikusan emelkedik, ha van FPS tartalék), occlusion culling, chunk LOD, chunk fade-in |
-| Vizuális | block breaking részecskék, összes részecske, block textúrák, fire overlay elrejtése, motion blur |
+| Inaktív ablak | némítás, auto FPS limit, chunk mesh szüneteltetése |
+| Kijelzés | HUD text shadow, PUA title/subtitle elrejtése, info ikonok, „i” leírások |
+| Optimalizálás | FPS limit, chunk build budget, occlusion culling, chunk LOD, chunk fade-in, culling, ég-szél elrejtése, diagnosztika |
+| Vizuális | block breaking részecskék, összes részecske, water fog, fire overlay elrejtése, motion blur (erősség, mintaszám) |
 | Felvétel | felbontás (480p / 720p / 1080p / natív), FPS, képminőség, REC jelzés, mentési mappa |
 
-Minden állítható sor bal szélén van egy **↺** gomb: az adott sort állítja vissza az alapértékére (a többi sor érintetlen marad).
+A menü tetején **keresőmező** szűri a sorokat (több szó is megadható, mindegyiknek szerepelnie kell); találat hiányában „Nincs találat” jelenik meg. Minden opciós sorban van **info ikon** („i”) és **reset ikon**: a reset csak **Shift lenyomva** kattintva állít vissza, Shift nélkül a kattintás nem csinál semmit; a leírás a Shift állapotát is mutatja. A szekciócímeknél lévő reset a teljes szekciót állítja vissza.
+
+### Megjelenés és kezelés
+
+Mindkét menü (a Jobb Shiftes HUD menü és az optimalizáló menüje) ugyanazt a felületet használja, mert a kinézet és a viselkedés közös csomagban (`me.Gabix.ui`) van:
+
+- **Egyetlen lekerekített ablak** fogja közre a menüt, lágy árnyékkal és vékony világos szegéllyel. A háttér sötétített, 1.20+ alatt elmosott, 1.19.4-en átmenetes.
+- **Kategória-fülek** a fejléc alatt, a keresőmező a jobb szélükön; a kereső tartalma kategóriaváltás után is megmarad.
+- A **Megjelenés** képernyő: előnézet, 8 kész akcentszín, panelátlátszóság, sorszűrűség (Tömör / Normál / Kényelmes) és animációk ki/be. A kiválasztott szín azonnal átfest minden kapcsolót, csúszkát és kiemelést; az értékek a közös configba mentődnek (`uiAccent`, `uiPanelOpacity`, `uiDensity`, `uiAnimations`).
+- A **HUD elemek áthelyezése** képernyő ugyanezt a kinézetet használja: húzással mozgatás, görgővel méretezés, mágneses illesztés; alul Alaphelyzet / Megjelenés / Kész & Mentés gombok.
 
 ### Felvétel
 
-A felvétel **H.264 MP4** fájl, ezért a szokásos lejátszókkal (VLC, Windows, böngésző) is nyílik nála. A kockák időbélyeggel kerülnek a fájlba: a lejátszott videó sebessége mindig a valós időt követi, akkor is, ha a játék közben kockákat dobott el.
-
-A render szálon csak a kész framebuffer kiolvasása fut, méghozzá aszinkron: a kocka egy pixel-pack pufferbe másolódik, és a render szál két kockával később veszi át, amikor a GPU már rég végzett. A színkonverzió és a H.264 kódolás háttérszálakon, 10 kockás GOP-okban történik. Mérve 1080p-n a felvétel így kockánként ~0,5 ms-ba kerül a render szálon, és a játék frame-ideje felvétel közben gyakorlatilag nem változik. Ha a kódolás lassabb, mint a képkocka-érkezés, a mod kockákat dob el a játék megakasztása helyett — a felvétel sosem lassítja a játékot.
-
-- Indítás/leállítás: **F9**, vagy a config **Felvétel** fülén a Start / stop gomb.
-- A hangot nem rögzíti (csak videó).
-- Ablak-átméretezéskor a felvétel leáll, mert a videó felbontása rögzítés közben fix.
-- Alapértelmezett mappa: `recordings` (a configban átállítható, abszolút útvonal is lehet).
-- A REC jelzés a jobb felső sarokban mutatja az eltelt időt; kikapcsolható.
-- A felület szövege a játék nyelvét követi: magyar játéknál magyar, minden más nyelven angol.
+A felvétel (H.264 MP4) beállításai a menü **Felvétel** fülén vannak, az **F9** indítja és állítja le. A REC jelzést a HUD rajzolja, amíg a felvétel fut.
 
 ## Build
 
@@ -53,7 +59,7 @@ JDK **17** kell hozzá. Windowson:
 
 A kész JAR: `build/libs/MVP-<verzió>-universal.jar`.
 
-A build a Stonecutterrel először legenerálja az 1.19.4, 1.20 és 1.20.1 forrásváltozatokat, lefordítja és remapeli mindhármat, majd a `universal` projekt relokálja és egy JAR-ba fűzi őket. Emiatt **ne** a `:1.19.4:build` vagy `:universal:build` taskot futtasd külön – azok szándékosan le vannak tiltva.
+A build a Stonecutterrel először legenerálja az 1.19.4, 1.20 és 1.20.1 forrásváltozatokat, lefordítja és remapeli mindhármat, majd a `universal` projekt minden változatból egy rész-JAR-t készít, és ezeket fűzi össze egyetlen JAR-ba. Emiatt **ne** a `:1.19.4:build` vagy `:universal:build` taskot futtasd külön – azok szándékosan le vannak tiltva.
 
 Fejlesztés közben a kliens indítása (a `1.19.4` helyére bármelyik verzió írható):
 
@@ -78,9 +84,9 @@ A `release.ps1` egy lépésben verziót emel, buildel, commitol, tagel, pushol �
 .\release.ps1
 ```
 
-Ez a legegyszerűbb eset: a patch szám eggyel nő (pl. 1.0.49 → 1.0.50), a commit üzenete a változott fájlokból generálódik, a release jegyzet pedig az utolsó tag óta történt commitokból.
+Ez a legegyszerűbb eset: a patch szám eggyel nő (pl. 1.0.52 → 1.0.53), a commit üzenete a változott fájlokból generálódik, a release jegyzet pedig az utolsó tag óta történt commitokból.
 
-Ha kézzel akarsz irányítani, ugyanez megadható:
+Ha kézzel akarsz irányítani:
 
 ```powershell
 .\release.ps1 -Version 1.1.0 -Message "feat: uj funkcio"

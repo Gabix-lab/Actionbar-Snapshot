@@ -12,6 +12,12 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 *///?}
 
+/**
+ * Draws the custom HUD on top of the vanilla one (1.20+ path).
+ *
+ * <p>The diagnostics overlay moved to the optimizer mod's own mixin
+ * ({@code me.Gabix.diag.mixin.OverlayInGameHudMixin}).</p>
+ */
 @Mixin(InGameHud.class)
 public class InGameHudMixin {
 

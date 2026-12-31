@@ -11,9 +11,7 @@
     "TitleMixin",
     "ClientWorldMixin",
     "ClickableWidgetMixin",
-    "ServerEntryMixin",
-    "KeyboardMixin",
-    "ContainerHoverMixin"
+    "KeyboardMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -8,31 +8,38 @@ import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
 import org.lwjgl.glfw.GLFW;
 
-public class FullbrightMod implements ClientModInitializer {
+/**
+ * Registers the fullbright key. The actual brightness change is done by the
+ * mixins; this class only owns the binding.
+ *
+ * <p>The key is bound to {@code G} by default and is rebindable from
+ * Options → Controls → Key Binds under {@code MVP Mod}, like every other key of
+ * this mod. Pressing it also flips the menu row, because both read the same
+ * config field.</p>
+ */
+public final class FullbrightMod implements ClientModInitializer {
+
     private static KeyBinding fullbrightKeyBinding;
-    private static boolean startupChecked = false;
-    private static boolean wasKeyDown = false;
 
     @Override
     public void onInitializeClient() {
         fullbrightKeyBinding = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-                "mvp.fullbright.toggle",
+                "key.mvp.fullbright",
                 InputUtil.Type.KEYSYM,
                 GLFW.GLFW_KEY_G,
-                "Fullbright"
+                "MVP Mod"
         ));
 
+        // wasPressed() instead of a manual isPressed() edge: it already filters
+        // key repeat and key presses while a screen is open.
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            if (!startupChecked && client.player != null) {
-                ToggleEvent.startupCheck();
-                startupChecked = true;
+            while (fullbrightKeyBinding.wasPressed()) {
+                ToggleEvent.toggle();
             }
-
-            boolean isKeyDown = fullbrightKeyBinding.isPressed();
-            if (isKeyDown && !wasKeyDown) {
-                ToggleEvent.onHotkeyPress();
-            }
-            wasKeyDown = isKeyDown;
         });
+    }
+
+    public static KeyBinding getKeyBinding() {
+        return fullbrightKeyBinding;
     }
 }

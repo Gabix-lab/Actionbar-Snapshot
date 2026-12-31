@@ -49,7 +49,7 @@ public class ModServerClient {
             String address = networkHandler.getConnection().getAddress().toString();
             if (address.contains("/")) {
                 String host = address.split("/")[0];
-                return !host.isEmpty() ? host : address.split("/")[1];
+                return !host.isEmpty() ? host : address.split("/")[1];  
             }
             return address;
         }

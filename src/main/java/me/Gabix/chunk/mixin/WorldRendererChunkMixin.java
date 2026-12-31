@@ -36,8 +36,17 @@ public abstract class WorldRendererChunkMixin {
     @Inject(method = "render", at = @At("HEAD"), require = 0)
     private void mvp$beginChunkFrame(CallbackInfo ci) {
         LoadProfiler.firstRender();
+        me.Gabix.perf.CullingContext.beginFrame();
+        me.Gabix.diag.PerfDiagnostics.beginWorld();
+        me.Gabix.diag.PerfDiagnostics.beginEntityFrame();
         ChunkLoadOptimizer.beginFrame(this.getChunkBuilder());
+        me.Gabix.chunk.ChunkUploadLimiter.beginFrame();
         ChunkFadeManager.beginFrame();
+    }
+
+    @Inject(method = "render", at = @At("RETURN"), require = 0)
+    private void mvp$endChunkFrame(CallbackInfo ci) {
+        me.Gabix.diag.PerfDiagnostics.endWorld();
     }
 
     /**
@@ -52,12 +61,16 @@ public abstract class WorldRendererChunkMixin {
 
     @Inject(method = "setWorld", at = @At("HEAD"), require = 0)
     private void mvp$onWorldChanged(ClientWorld world, CallbackInfo ci) {
+        // Buffers of the old world are about to be deleted; anything still
+        // queued in the upload limiter must run first.
+        me.Gabix.chunk.ChunkUploadLimiter.drainNow(this.getChunkBuilder());
         ChunkLoadOptimizer.clear();
         ChunkFadeManager.onRendererReload();
     }
 
     @Inject(method = "reload()V", at = @At("HEAD"), require = 0)
     private void mvp$onRendererReloaded(CallbackInfo ci) {
+        me.Gabix.chunk.ChunkUploadLimiter.drainNow(this.getChunkBuilder());
         ChunkLoadOptimizer.clear();
         ChunkFadeManager.onRendererReload();
     }

@@ -48,6 +48,9 @@
 .PARAMETER Repository
     A GitHub repo owner/name formaban. Alapertelmezes: Gabix-lab/Actionbar-Snapshot.
 
+.PARAMETER SkipOptimizer
+    Csak a HUD JAR-t buildeli es tolti fel, az MVP-mod-add-on projektet kihagyja.
+
 .EXAMPLE
     .\release.ps1
     Automatikus patch-emeles, minden fuggoben levo valtozas commitolva.
@@ -69,6 +72,7 @@ param(
     [switch]$DryRun,
     [switch]$Ask,
     [switch]$Force,
+    [switch]$SkipOptimizer,
     [string]$Repository
 )
 
@@ -85,6 +89,14 @@ $MainBranch    = 'main'
 $GradleProps   = 'gradle.properties'
 $GradleWrapper = '.\gradlew.bat'
 $Utf8NoBom     = New-Object System.Text.UTF8Encoding($false)
+
+# Az optimalizalo kulon projekt; ha megvan a szomszed mappaban, ugyanarra a
+# verziora allitjuk es ugyanabba a release-be toltjuk fel a JAR-jat.
+$OptimizerDir = if ($PSScriptRoot) { Join-Path (Split-Path $PSScriptRoot -Parent) 'MVP-mod-add-on' }
+                else { Join-Path (Split-Path (Get-Location).Path -Parent) 'MVP-mod-add-on' }
+$UseOptimizer = (-not $SkipOptimizer) -and
+                (Test-Path (Join-Path $OptimizerDir 'gradle.properties')) -and
+                (Test-Path (Join-Path $OptimizerDir 'gradlew.bat'))
 
 # ---------------------------------------------------------------- kimenet ---
 
@@ -331,6 +343,11 @@ Write-Info "commit           : $(if ($pending.Count) { $Message } else { "Releas
 Write-Info "tag              : $tagName"
 Write-Info "branch           : $branch"
 Write-Info "HEAD             : $currentHead"
+if ($UseOptimizer) {
+    Write-Info "add-on           : $OptimizerDir (ugyanaz a verzio, kulon build)"
+} else {
+    Write-Info "add-on           : kihagyva"
+}
 if ($NotesFile) { Write-Info "release jegyzet  : $NotesFile" }
 elseif ($Notes)  { Write-Info "release jegyzet  : egyedi szoveg" }
 else             { Write-Info "release jegyzet  : automatikus az utolso tag ota" }
@@ -371,13 +388,40 @@ if ($bumpedText -notmatch ('(?m)^\s*mod_version\s*=\s*' + [regex]::Escape($Versi
 [IO.File]::WriteAllText($propsPath, $bumpedText, $Utf8NoBom)
 Write-Ok "$GradleProps -> mod_version = $Version"
 
+$optimizerPropsPath = $null
+$optimizerPropsText = $null
+if ($UseOptimizer) {
+    $optimizerPropsPath = (Resolve-Path (Join-Path $OptimizerDir 'gradle.properties')).Path
+    $optimizerPropsText = [IO.File]::ReadAllText($optimizerPropsPath)
+    $optimizerBumped = [regex]::Replace(
+        $optimizerPropsText,
+        '(?m)^(\s*mod_version\s*=\s*)[^\r\n]*',
+        { param($m) $m.Groups[1].Value + $Version },
+        1)
+    if ($optimizerBumped -notmatch ('(?m)^\s*mod_version\s*=\s*' + [regex]::Escape($Version) + '\s*$')) {
+        [IO.File]::WriteAllText($propsPath, $propsText, $Utf8NoBom)
+        Stop-Release 'A verziemeles nem sikerult az MVP-mod-add-on gradle.properties-ben. A HUD verzio visszaallitva.'
+    }
+    [IO.File]::WriteAllText($optimizerPropsPath, $optimizerBumped, $Utf8NoBom)
+    Write-Ok "MVP-mod-add-on\gradle.properties -> mod_version = $Version"
+} else {
+    Write-Info 'az MVP-mod-add-on kihagyva (nincs meg, vagy -SkipOptimizer)'
+}
+
+function Undo-VersionBump {
+    [IO.File]::WriteAllText($propsPath, $propsText, $Utf8NoBom)
+    if ($optimizerPropsPath) {
+        [IO.File]::WriteAllText($optimizerPropsPath, $optimizerPropsText, $Utf8NoBom)
+    }
+}
+
 $buildLog = Join-Path $env:TEMP 'mvp-release-build.log'
 Write-Info 'gradle clean universalBuild futtatasa...'
 & $GradleWrapper clean universalBuild --no-daemon *> $buildLog
 $buildExit = $LASTEXITCODE
 
 if ($buildExit -ne 0) {
-    [IO.File]::WriteAllText($propsPath, $propsText, $Utf8NoBom)
+    Undo-VersionBump
     Write-Host ''
     Write-Host '--- a build utolso sorai ---' -ForegroundColor DarkGray
     Get-Content $buildLog -Tail 40 -ErrorAction SilentlyContinue |
@@ -386,40 +430,76 @@ if ($buildExit -ne 0) {
         "Teljes log: $buildLog",
         'A valtozasok commitolatlanok maradtak.')
 }
-Write-Ok 'build sikeres'
+Write-Ok 'HUD build sikeres'
 
-$jar = Get-ChildItem 'build/libs' -Filter ('*-{0}-universal.jar' -f $Version) -ErrorAction SilentlyContinue |
-       Sort-Object LastWriteTime -Descending |
-       Select-Object -First 1
+if ($UseOptimizer) {
+    $optimizerLog = Join-Path $env:TEMP 'mvp-release-build-optimizer.log'
+    Write-Info 'az MVP-mod-add-on buildelese...'
+    Push-Location $OptimizerDir
+    try {
+        & (Join-Path $OptimizerDir 'gradlew.bat') clean universalBuild --no-daemon *> $optimizerLog
+        $optimizerExit = $LASTEXITCODE
+    } finally {
+        Pop-Location
+    }
+    if ($optimizerExit -ne 0) {
+        Undo-VersionBump
+        Write-Host ''
+        Write-Host '--- az add-on build utolso sorai ---' -ForegroundColor DarkGray
+        Get-Content $optimizerLog -Tail 40 -ErrorAction SilentlyContinue |
+            ForEach-Object { Write-Host "   $_" -ForegroundColor DarkGray }
+        Stop-Release "Az MVP-mod-add-on build sikertelen (exit $optimizerExit). A verzio visszaallitva." @(
+            "Teljes log: $optimizerLog")
+    }
+    Write-Ok 'add-on build sikeres'
+}
 
-if (-not $jar) {
-    [IO.File]::WriteAllText($propsPath, $propsText, $Utf8NoBom)
+$hudJarName = 'MVP-{0}-universal.jar' -f $Version
+$hudJar = Get-ChildItem 'build/libs' -Filter $hudJarName -ErrorAction SilentlyContinue |
+          Select-Object -First 1
+if (-not $hudJar) {
+    Undo-VersionBump
     $found = @(Get-ChildItem 'build/libs' -Filter '*.jar' -ErrorAction SilentlyContinue |
                Select-Object -ExpandProperty Name)
-    Stop-Release "Nem talalhato a(z) *-$Version-universal.jar a build/libs mappaban. A verzio visszaallitva." @(
+    Stop-Release "Nem talalhato a(z) $hudJarName a build/libs mappaban. A verzio visszaallitva." @(
         "Talalt JAR-ok: $(if ($found) { $found -join ', ' } else { 'nincs' })")
 }
 
-Add-Type -AssemblyName System.IO.Compression.FileSystem
-try {
-    $zip = [IO.Compression.ZipFile]::OpenRead($jar.FullName)
-    $modEntry = $zip.Entries | Where-Object { $_.FullName -eq 'fabric.mod.json' } | Select-Object -First 1
-    if (-not $modEntry) {
-        Stop-Release "A JAR-ban nincs fabric.mod.json: $($jar.Name)"
+$jars = @($hudJar)
+if ($UseOptimizer) {
+    $optimizerJarName = 'MVP-Optimizer-{0}-universal.jar' -f $Version
+    $optimizerJar = Get-ChildItem (Join-Path $OptimizerDir 'build/libs') -Filter $optimizerJarName -ErrorAction SilentlyContinue |
+                    Select-Object -First 1
+    if (-not $optimizerJar) {
+        Undo-VersionBump
+        Stop-Release "Nem talalhato a(z) $optimizerJarName az MVP-mod-add-on build/libs mappaban. A verzio visszaallitva."
     }
-    $reader = New-Object IO.StreamReader($modEntry.Open())
-    $modJson = $reader.ReadToEnd()
-    $reader.Close()
-    if ($modJson -notmatch ('"version"\s*:\s*"' + [regex]::Escape($Version) + '"')) {
-        Stop-Release "A JAR fabric.mod.json verzioja nem $Version."
-    }
-    $entryCount = $zip.Entries.Count
-} finally {
-    if ($zip) { $zip.Dispose() }
+    $jars += $optimizerJar
 }
 
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+foreach ($builtJar in $jars) {
+    try {
+        $zip = [IO.Compression.ZipFile]::OpenRead($builtJar.FullName)
+        $modEntry = $zip.Entries | Where-Object { $_.FullName -eq 'fabric.mod.json' } | Select-Object -First 1
+        if (-not $modEntry) {
+            Stop-Release "A JAR-ban nincs fabric.mod.json: $($builtJar.Name)"
+        }
+        $reader = New-Object IO.StreamReader($modEntry.Open())
+        $modJson = $reader.ReadToEnd()
+        $reader.Close()
+        if ($modJson -notmatch ('"version"\s*:\s*"' + [regex]::Escape($Version) + '"')) {
+            Stop-Release "A JAR fabric.mod.json verzioja nem $Version ($($builtJar.Name))."
+        }
+        $builtKb = [math]::Round($builtJar.Length / 1KB)
+        Write-Ok "JAR: $($builtJar.Name) ($builtKb KB, $($zip.Entries.Count) bejegyzes)"
+    } finally {
+        if ($zip) { $zip.Dispose(); $zip = $null }
+    }
+}
+
+$jar = $jars[0]
 $jarKb = [math]::Round($jar.Length / 1KB)
-Write-Ok "JAR: $($jar.Name) ($jarKb KB, $entryCount bejegyzes)"
 
 # ---------------------------------------------------------------- commit ---
 
@@ -437,6 +517,10 @@ if (-not $staged) {
     Assert-Exit 'git commit sikertelen'
     $commitCreated = $true
     Write-Ok "commit kesz: $((& git rev-parse --short HEAD | Out-String).Trim())"
+}
+
+if ($UseOptimizer) {
+    Write-Info 'figyelem: az MVP-mod-add-on kulon repoban van, a benne emelt verziot ott kulon kell commitolni'
 }
 
 # ------------------------------------------------------------ jegyzet ---
@@ -473,7 +557,7 @@ if ($NotesFile) {
         '',
         '**Telepites**',
         'Fabric Loader 0.14+ es Fabric API szukseges. Dobd a mods mappaba:',
-        $jar.Name
+        (($jars | ForEach-Object { $_.Name }) -join "`n")
     ) -join "`n")
 }
 
@@ -510,7 +594,7 @@ if ($LASTEXITCODE -ne 0) {
     & git tag -d $tagName *> $null
     & git reset --soft HEAD~1 *> $null
     & git restore --staged $GradleProps *> $null
-    [IO.File]::WriteAllText($propsPath, $propsText, $Utf8NoBom)
+    Undo-VersionBump
     Stop-Release 'A push sikertelen; a commit es a tag visszabontva.' @(
         'Ellenorizd a halozatot es a jogosultsagot, majd futtasd ujra ugyanezt a parancsot.')
 }
@@ -530,7 +614,8 @@ Write-Ok "tag push kesz: $tagName"
 Write-Step '9/9 GitHub release'
 
 $releaseArgs = @(
-    'release', 'create', $tagName, $jar.FullName,
+    'release', 'create', $tagName
+) + @($jars | ForEach-Object { $_.FullName }) + @(
     '--repo', $Repo,
     '--title', $tagName,
     '--notes-file', $notesPath,
@@ -561,5 +646,5 @@ Write-Host ''
 Write-Host "KESZ: $tagName kiadva." -ForegroundColor Green
 Write-Host "  Letoltes : https://github.com/$Repo/releases/latest" -ForegroundColor Cyan
 Write-Host "  Release  : $releaseUrl" -ForegroundColor Cyan
-Write-Host "  JAR      : $($jar.Name) ($jarKb KB)" -ForegroundColor Cyan
+Write-Host "  JAR      : $((($jars | ForEach-Object { $_.Name }) -join ', '))" -ForegroundColor Cyan
 exit 0

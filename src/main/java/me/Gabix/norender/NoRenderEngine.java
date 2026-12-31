@@ -2,7 +2,7 @@ package me.Gabix.norender;
 
 import me.Gabix.api.WindowFocusEvent;
 import me.Gabix.api.WindowFocusListener;
-import me.Gabix.core.ActionbarStorageClient;
+import me.Gabix.core.ConfigStore;
 import me.Gabix.core.StorageConfig;
 import me.Gabix.core.StorageConfigSaver;
 import net.minecraft.client.MinecraftClient;
@@ -36,8 +36,8 @@ public class NoRenderEngine implements WindowFocusListener {
 
     @Override
     public void onFocusLost() {
-        StorageConfig config = ActionbarStorageClient.getConfig();
-        if (config != null && config.noRenderOnInactive && !enabled) {
+        StorageConfig config = ConfigStore.get();
+        if (config != null && config.noRenderOnInactive() && !enabled) {
             enabled = true;
             wasAutoEnabled = true;
             ClientPlayerEntity player = MinecraftClient.getInstance().player;
@@ -58,12 +58,12 @@ public class NoRenderEngine implements WindowFocusListener {
     }
 
     public static void toggleInactive(MinecraftClient client) {
-        StorageConfig config = ActionbarStorageClient.getConfig();
+        StorageConfig config = ConfigStore.get();
         if (config == null) return;
         config.noRenderOnInactive = !config.noRenderOnInactive;
         if (client.player != null) {
             client.player.sendMessage(Text.literal("§7[GabixMod] §fNoRender Ablak Inaktívnál: " +
-                    (config.noRenderOnInactive ? "§aBE" : "§cKI")), true);
+                    (config.noRenderOnInactive() ? "§aBE" : "§cKI")), true);
         }
         StorageConfigSaver.requestSave(config);
     }

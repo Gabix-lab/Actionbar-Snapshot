@@ -1,4 +1,5 @@
 {
+  "key.mvp.optimizer.menu": "Optimalizáló menü (teljesítmény, vizuális, felvétel)",
   "key.mvp.record": "Felvétel indítása / leállítása",
   "key.mvp.openConfig": "Config megnyitása",
   "key.mvp.resetCooldown": "Cooldown nullázása",
@@ -6,9 +7,6 @@
   "key.mvp.motionBlur": "Motion blur ki / be",
   "key.mvp.noRender": "3D renderelés ki / be",
   "key.mvp.noRenderInactive": "NoRender inaktív ablaknál",
-  "key.mvp.dev.actionbar": "Actionbar nyers beolvasása",
-  "key.mvp.dev.bossbar": "BossBar név beolvasása",
-  "key.mvp.dev.itemInfo": "Item info megjelenítése",
-  "key.mvp.dev.leaderboard": "Leaderboard beolvasása",
-  "key.mvp.dev.tablist": "Tab list körítés beolvasása"
+  "key.mvp.fullbright": "Fullbright ki / be",
+  "key.mvp.diag.dump": "Teljesítmény diagnosztika mentése"
 }

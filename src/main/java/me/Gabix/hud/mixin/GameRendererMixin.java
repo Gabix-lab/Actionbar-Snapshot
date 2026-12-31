@@ -8,6 +8,13 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/**
+ * Draws the custom HUD on top of the vanilla one (1.19.4 path).
+ *
+ * <p>The diagnostics overlay used to be drawn here as well. It moved to the
+ * optimizer mod's own mixin ({@code me.Gabix.diag.mixin.OverlayGameRendererMixin})
+ * so this class never has to reference an optimizer class.</p>
+ */
 @Mixin(GameRenderer.class)
 public class GameRendererMixin {
 

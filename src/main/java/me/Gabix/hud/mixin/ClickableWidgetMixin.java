@@ -1,5 +1,6 @@
 package me.Gabix.hud.mixin;
 
+import me.Gabix.core.GuiCompat;
 import me.Gabix.core.Translation;
 import net.minecraft.client.gui.widget.ClickableWidget;
 import net.minecraft.text.Text;

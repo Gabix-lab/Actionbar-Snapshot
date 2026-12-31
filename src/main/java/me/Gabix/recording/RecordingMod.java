@@ -1,6 +1,6 @@
 package me.Gabix.recording;
 
-import me.Gabix.core.ActionbarStorageClient;
+import me.Gabix.core.ConfigStore;
 import me.Gabix.core.StorageConfig;
 import me.Gabix.core.Translation;
 import net.fabricmc.api.ClientModInitializer;
@@ -55,7 +55,7 @@ public class RecordingMod implements ClientModInitializer {
     }
 
     private static void toggle(MinecraftClient client) {
-        StorageConfig config = ActionbarStorageClient.getConfig();
+        StorageConfig config = ConfigStore.get();
 
         if (ScreenRecorder.isActive()) {
             File file = ScreenRecorder.stop();
@@ -73,9 +73,9 @@ public class RecordingMod implements ClientModInitializer {
         File folder = resolveFolder(config);
         File file = ScreenRecorder.start(
                 folder,
-                config.recordingQuality,
-                config.recordingFps,
-                config.recordingJpegQuality);
+                config == null || !config.sectionRecording ? 2 : config.recordingQuality,
+                config == null || !config.sectionRecording ? 60 : config.recordingFps,
+                config == null || !config.sectionRecording ? 85 : config.recordingJpegQuality);
 
         if (file == null) {
             client.inGameHud.getChatHud().addMessage(Text.literal(
@@ -85,13 +85,13 @@ public class RecordingMod implements ClientModInitializer {
 
         client.inGameHud.getChatHud().addMessage(Text.literal(
                 Translation.tr("§c§l[REC] §r§7Felvétel → §f" + file.getName()
-                        + " §7(" + ScreenRecorder.qualityName(config.recordingQuality)
-                        + ", " + config.recordingFps + " fps)")));
+                        + " §7(" + ScreenRecorder.qualityName(config == null || !config.sectionRecording ? 2 : config.recordingQuality)
+                        + ", " + (config == null || !config.sectionRecording ? 60 : config.recordingFps) + " fps)")));
     }
 
     /** Turns the configured folder into an absolute directory. */
     public static File resolveFolder(StorageConfig config) {
-        String configured = config == null ? null : config.recordingFolder;
+        String configured = config == null || !config.sectionSaving ? null : config.recordingFolder;
         if (configured == null || configured.trim().isEmpty()) configured = "recordings";
 
         File gameDir = FabricLoader.getInstance().getGameDir().toFile();

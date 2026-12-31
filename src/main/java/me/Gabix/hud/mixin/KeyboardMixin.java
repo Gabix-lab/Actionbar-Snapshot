@@ -1,7 +1,11 @@
 package me.Gabix.hud.mixin;
 
 import me.Gabix.core.ActionbarStorageClient;
+import me.Gabix.fireoverlay.screen.FireOverlayConfigScreen;
+import me.Gabix.hud.HudPositionEditorScreen;
 import me.Gabix.hud.StorageConfigScreen;
+import me.Gabix.optimizer.OptimizerConfigScreen;
+import me.Gabix.ui.ThemeScreen;
 import net.minecraft.client.Keyboard;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.ChatScreen;
@@ -38,7 +42,9 @@ public class KeyboardMixin {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client == null || client.getWindow() == null) return;
         if (window != client.getWindow().getHandle()) return;
-        if (client.currentScreen instanceof StorageConfigScreen) return;
+        // A saját menü és bármelyik almenüje nyitva van: a gombbal ne nyíljon
+        // újabb példány a tetejére.
+        if (mvp$isOwnMenu(client.currentScreen)) return;
         // Ne zavarjon gépelés közben: a chatben és minden szövegmezős
         // képernyőn a Shift mást jelent (kijelölés), ezért ott nem nyitunk menüt.
         if (mvp$isTyping(client.currentScreen)) return;
@@ -55,6 +61,16 @@ public class KeyboardMixin {
         if (bound.getCategory() != InputUtil.Type.KEYSYM || bound.getCode() != key) return;
 
         client.setScreen(new StorageConfigScreen(ActionbarStorageClient.getConfig(), client.currentScreen));
+    }
+
+    /** Igaz, ha a saját beállításmenünk vagy annak egy almenüje van nyitva. */
+    @Unique
+    private static boolean mvp$isOwnMenu(Screen screen) {
+        return screen instanceof StorageConfigScreen
+                || screen instanceof HudPositionEditorScreen
+                || screen instanceof ThemeScreen
+                || screen instanceof OptimizerConfigScreen
+                || screen instanceof FireOverlayConfigScreen;
     }
 
     /** Igaz, ha a képernyőn éppen szöveget írunk (chat, parancs, szövegmező). */

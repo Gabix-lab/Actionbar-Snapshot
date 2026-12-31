@@ -17,11 +17,11 @@ public class TitleMixin {
 
     @ModifyVariable(method = "setTitle", at = @At("HEAD"), argsOnly = true)
     private Text mvp$filterTitle(Text title) {
-        return PuaTitleFilter.filter(title, ActionbarStorageClient.getConfig().hidePuaInTitle);
+        return PuaTitleFilter.filter(title, ActionbarStorageClient.getConfig().hidePuaInTitle());
     }
 
     @ModifyVariable(method = "setSubtitle", at = @At("HEAD"), argsOnly = true)
     private Text mvp$filterSubtitle(Text subtitle) {
-        return PuaTitleFilter.filter(subtitle, ActionbarStorageClient.getConfig().hidePuaInSubtitle);
+        return PuaTitleFilter.filter(subtitle, ActionbarStorageClient.getConfig().hidePuaInSubtitle());
     }
 }

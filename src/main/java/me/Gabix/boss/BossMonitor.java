@@ -100,7 +100,7 @@ public class BossMonitor {
      */
     public static void onBossBarPacket(BossBarHud hud) {
         StorageConfig config = ActionbarStorageClient.getConfig();
-        if (config == null || !config.autoBossDetection) {
+        if (config == null || !config.autoBossDetection()) {
             lastBossNames.clear();
             return;
         }
@@ -151,7 +151,7 @@ public class BossMonitor {
         if (bossBar == null) return;
 
         StorageConfig config = ActionbarStorageClient.getConfig();
-        if (config == null || !config.autoBossDetection) return;
+        if (config == null || !config.autoBossDetection()) return;
 
         String cleanBossName = bossBar.getName().getString().toLowerCase();
         String targetBoss = detectBoss(cleanBossName);

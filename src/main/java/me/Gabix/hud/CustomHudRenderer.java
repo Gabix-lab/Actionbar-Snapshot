@@ -8,6 +8,7 @@ import me.Gabix.cooldown.LidercSetTracker;
 import me.Gabix.core.ActionbarStorageClient;
 import me.Gabix.core.StorageConfig;
 import me.Gabix.core.WindowFocusState;
+import me.Gabix.recording.ScreenRecorder;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 //? if >=1.20 {
@@ -70,7 +71,12 @@ public final class CustomHudRenderer {
     }
 
     private static void drawText(TextRenderer textRenderer, MatrixStack matrices, String text, int x, int y, int color) {
-        activeContext.drawTextWithShadow(textRenderer, me.Gabix.core.Translation.tr(text), x, y, color);
+        String translated = me.Gabix.core.Translation.tr(text);
+        if (textShadow) {
+            activeContext.drawTextWithShadow(textRenderer, translated, x, y, color);
+        } else {
+            activeContext.drawText(textRenderer, translated, x, y, color, false);
+        }
     }
 
     private static void drawItem(MatrixStack matrices, ItemStack stack, int x, int y) {
@@ -82,7 +88,12 @@ public final class CustomHudRenderer {
     }
     *///?} else {
     private static void drawText(TextRenderer textRenderer, MatrixStack matrices, String text, int x, int y, int color) {
-        textRenderer.drawWithShadow(matrices, me.Gabix.core.Translation.tr(text), x, y, color);
+        String translated = me.Gabix.core.Translation.tr(text);
+        if (textShadow) {
+            textRenderer.drawWithShadow(matrices, translated, x, y, color);
+        } else {
+            textRenderer.draw(matrices, translated, x, y, color);
+        }
     }
 
     private static void drawItem(MatrixStack matrices, ItemStack stack, int x, int y) {
@@ -101,9 +112,13 @@ public final class CustomHudRenderer {
         StorageConfig config = ActionbarStorageClient.getConfig();
         if (config == null) return;
 
-        if (config.pauseHudOnInactive && !WindowFocusState.isFocused()) return;
+        if (config.sectionInactiveWindow && config.pauseHudOnInactive && !WindowFocusState.isFocused()) return;
 
         if (client.options.hudHidden) return;
+
+        // Read once per frame: every drawText call below is a hot path and
+        // would otherwise repeat the config lookup.
+        textShadow = config.sectionHudVisual && config.hudTextShadow;
 
         PlayerEntity player = client.player;
         int globalTick = ActionbarStorageClient.getInstance().getGlobalTickCounter();
@@ -116,8 +131,6 @@ public final class CustomHudRenderer {
 
         RECT_BATCH.reset();
         statTextBoxCount = 0;
-        renderMana(matrices, textRenderer, config, HudMod.getManaManager());
-        renderDamage(matrices, textRenderer, config, HudMod.getManaManager());
         renderStatBoxes(matrices, client, player, config, textRenderer, globalTick);
         RECT_BATCH.flush(matrices);
         drawStatBoxTexts(matrices, textRenderer);
@@ -128,15 +141,15 @@ public final class CustomHudRenderer {
     /** Red dot and elapsed time while a recording is running. */
     private static void renderRecordingIndicator(MatrixStack matrices, TextRenderer textRenderer,
                                                  StorageConfig config) {
-        if (!me.Gabix.recording.ScreenRecorder.isActive()) return;
-        if (!config.recordingShowIndicator) return;
+        if (!ScreenRecorder.isActive()) return;
+        if (!config.sectionRecording || !config.recordingShowIndicator) return;
 
         MinecraftClient client = MinecraftClient.getInstance();
         if (client == null || client.getWindow() == null) return;
 
         // Top right corner: the HUD's own elements sit on the left, so the
         // marker never covers them.
-        long elapsed = me.Gabix.recording.ScreenRecorder.getElapsedMs() / 1000L;
+        long elapsed = ScreenRecorder.getElapsedMs() / 1000L;
         String time = String.format(java.util.Locale.ROOT, "%02d:%02d", elapsed / 60L, elapsed % 60L);
         String label = "REC " + time;
         int labelWidth = textRenderer.getWidth(label);
@@ -160,13 +173,13 @@ public final class CustomHudRenderer {
                                            TextRenderer textRenderer, int globalTick) {
         PlayerInventory inventory = player.getInventory();
         ItemStack offhandStack = player.getOffHandStack();
-        boolean renderOffhand = !offhandStack.isEmpty() && config.offhandSlotEnabled;
+        boolean renderOffhand = !offhandStack.isEmpty() && config.isOffhandEnabled();
 
         RECT_BATCH.reset();
         int selectedSlot = inventory.selectedSlot;
 
         for (int i = 0; i < HOTBAR_SLOTS; i++) {
-            if (!config.hudSlotsEnabled[i]) continue;
+            if (!config.isHudSlotEnabled(i)) continue;
 
             int slotX = config.hudSlotsX[i];
             int slotY = config.hudSlotsY[i];
@@ -194,7 +207,7 @@ public final class CustomHudRenderer {
         RECT_BATCH.flush(matrices);
 
         for (int i = 0; i < HOTBAR_SLOTS; i++) {
-            if (!config.hudSlotsEnabled[i]) continue;
+            if (!config.isHudSlotEnabled(i)) continue;
             renderHotbarSlot(matrices, client, player, config, textRenderer, globalTick, i);
         }
 
@@ -287,61 +300,42 @@ public final class CustomHudRenderer {
         matrices.pop();
     }
 
-    private static void renderMana(MatrixStack matrices, TextRenderer textRenderer,
-                                   StorageConfig config, ManaManager manaManager) {
-        if (!config.showMana) return;
-
-        renderStatBox(matrices, textRenderer, getManaText(manaManager.getCurrentMana()),
-                config.manaX, config.manaY, config.manaScale,
-                STAT_BOX_WIDTH, MANA_WIDTH_CACHE);
-    }
-
-    private static void renderDamage(MatrixStack matrices, TextRenderer textRenderer,
-                                     StorageConfig config, ManaManager manaManager) {
-        if (!config.showDamage) return;
-
-        renderStatBox(matrices, textRenderer,
-                getDamageText(manaManager.getCurrentDamage(), config.getTargetBossDamage()),
-                config.damageX, config.damageY, config.damageScale,
-                STAT_BOX_WIDTH, DAMAGE_WIDTH_CACHE);
-    }
-
     private static void renderStatBoxes(MatrixStack matrices, MinecraftClient client,
                                         PlayerEntity player, StorageConfig config,
                                         TextRenderer textRenderer, int globalTick) {
         FpsCpsCounter counter = null;
-        if (config.showFps || config.showCps) {
+        if (config.showFps() || config.showCps()) {
             counter = HudMod.getFpsCpsCounter();
         }
 
-        if (config.showFps) {
+        if (config.showFps()) {
             renderStatBox(matrices, textRenderer, getFpsText(counter.getFps()),
                     config.fpsX, config.fpsY, config.fpsScale,
                     FPS_BOX_WIDTH, FPS_WIDTH_CACHE);
         }
 
-        if (config.showCps) {
+        if (config.showCps()) {
             renderStatBox(matrices, textRenderer,
                     getCpsText(counter.getLeftCps(), counter.getRightCps()),
                     config.cpsX, config.cpsY, config.cpsScale,
                     STAT_BOX_WIDTH, CPS_WIDTH_CACHE);
         }
 
-        if (config.showArrowAps) {
+        if (config.showArrowAps()) {
             renderStatBox(matrices, textRenderer,
                     getArrowText(HudMod.getArrowCounter().getAps()),
                     config.arrowX, config.arrowY, config.arrowScale,
                     STAT_BOX_WIDTH, ARROW_WIDTH_CACHE);
         }
 
-        if (config.showTotems) {
+        if (config.showTotems()) {
             int total = getTotemCount(player, globalTick);
             renderStatBox(matrices, textRenderer, getTotemText(total),
                     config.totemX, config.totemY, config.totemScale,
                     STAT_BOX_WIDTH, TOTEM_WIDTH_CACHE);
         }
 
-        if (config.showLidercTimer) {
+        if (config.showLidercTimer()) {
             boolean equipped = player != null && LidercSetTracker.INSTANCE.isFullSetEquipped(player);
             boolean cooldownActive = LidercSetTracker.INSTANCE.hasCooldownActive(globalTick);
             if (equipped || cooldownActive) {
@@ -392,36 +386,6 @@ public final class CustomHudRenderer {
         statTextBoxCount = 0;
     }
 
-    private static String getManaText(int mana) {
-        if (mana != cachedManaValue) {
-            cachedManaValue = mana;
-            cachedManaText = "§bMana: " + mana;
-        }
-        return cachedManaText;
-    }
-
-    private static String getDamageText(int currentDamage, int targetDamage) {
-        if (currentDamage != cachedDamageValue || targetDamage != cachedDamageTarget) {
-            cachedDamageValue = currentDamage;
-            cachedDamageTarget = targetDamage;
-
-            String targetText = targetDamage == Integer.MAX_VALUE
-                    ? "§7-"
-                    : Integer.toString(targetDamage);
-
-            String damageColor;
-            if (currentDamage <= 0) {
-                damageColor = "§7";
-            } else if (targetDamage != Integer.MAX_VALUE && currentDamage >= targetDamage) {
-                damageColor = "§a";
-            } else {
-                damageColor = "§f";
-            }
-
-            cachedDamageText = "§fSebzés: " + damageColor + currentDamage + " §7/ §e" + targetText;
-        }
-        return cachedDamageText;
-    }
 
     private static String getFpsText(int fps) {
         if (fps != cachedFpsValue) {
@@ -526,7 +490,7 @@ public final class CustomHudRenderer {
     }
 
     private static String getReadyText(StorageConfig config) {
-        return config.cooldownReadyText ? READY_TEXT : READY_CHECKMARK;
+        return config.sectionDisplay && config.cooldownReadyText ? READY_TEXT : READY_CHECKMARK;
     }
 
     private static String getStatusLine(int cacheIndex, String left, String right) {
@@ -597,10 +561,10 @@ public final class CustomHudRenderer {
         PlayerInventory inventory = player.getInventory();
         int inventoryVersion = inventory.getChangeCount();
 
-        boolean listsChanged = config.normalItems != cachedNormalItems
-                || config.leveledItems != cachedLeveledItems
-                || sizeOf(config.normalItems) != cachedNormalItemsSize
-                || sizeOf(config.leveledItems) != cachedLeveledItemsSize;
+        boolean listsChanged = config.activeNormalItems() != cachedNormalItems
+                || config.activeLeveledItems() != cachedLeveledItems
+                || sizeOf(config.activeNormalItems()) != cachedNormalItemsSize
+                || sizeOf(config.activeLeveledItems()) != cachedLeveledItemsSize;
 
         if (player != cachedPlayer
                 || inventory != cachedInventory
@@ -611,10 +575,10 @@ public final class CustomHudRenderer {
             cachedInventory = inventory;
             cachedInventoryVersion = inventoryVersion;
             cachedConfig = config;
-            cachedNormalItems = config.normalItems;
-            cachedLeveledItems = config.leveledItems;
-            cachedNormalItemsSize = sizeOf(config.normalItems);
-            cachedLeveledItemsSize = sizeOf(config.leveledItems);
+            cachedNormalItems = config.activeNormalItems();
+            cachedLeveledItems = config.activeLeveledItems();
+            cachedNormalItemsSize = sizeOf(config.activeNormalItems());
+            cachedLeveledItemsSize = sizeOf(config.activeLeveledItems());
 
             invalidateCaches();
         }
@@ -660,7 +624,9 @@ public final class CustomHudRenderer {
         for (int i = 0; i < CACHE_SIZE; i++) {
             SLOT_CACHE_VALID[i] = false;
             SLOT_STACK_CACHE[i] = null;
-            SLOT_SETTINGS_CACHE[i] = null;
+            // SLOT_SETTINGS_CACHE[i] is kept as the previous record: when a
+            // refresh produces the same values (the common case) the existing
+            // immutable record is reused instead of allocating a new one.
         }
     }
 
@@ -670,6 +636,10 @@ public final class CustomHudRenderer {
         }
 
         ActionbarStorageClient.SlotSettings settings = ActionbarStorageClient.getSettingsForItem(stack);
+        ActionbarStorageClient.SlotSettings previous = SLOT_SETTINGS_CACHE[cacheIndex];
+        if (previous != null && previous.equals(settings)) {
+            settings = previous;
+        }
 
         SLOT_STACK_CACHE[cacheIndex] = stack;
         SLOT_SETTINGS_CACHE[cacheIndex] = settings;
@@ -751,6 +721,9 @@ public final class CustomHudRenderer {
     }
 
     private static final RectBatch RECT_BATCH = new RectBatch();
+
+    /** Per-frame copy of {@code hudTextShadow}; see {@code render()}. */
+    private static boolean textShadow = true;
 
     private static final String[] statTextBoxText = new String[MAX_STAT_TEXT_BOXES];
     private static final int[] statTextBoxX = new int[MAX_STAT_TEXT_BOXES];
@@ -876,13 +849,6 @@ public final class CustomHudRenderer {
     private static int totemCacheTick = -1;
     private static boolean totemCacheValid;
 
-    private static int cachedManaValue = Integer.MIN_VALUE;
-    private static String cachedManaText = "§bMana: 0";
-
-    private static int cachedDamageValue = Integer.MIN_VALUE;
-    private static int cachedDamageTarget = Integer.MIN_VALUE;
-    private static String cachedDamageText = "§fSebzés: §70 §7/ §7-";
-
     private static int cachedFpsValue = Integer.MIN_VALUE;
     private static String cachedFpsText = "0 FPS";
 
@@ -896,8 +862,6 @@ public final class CustomHudRenderer {
     private static int cachedTotemTextValue = Integer.MIN_VALUE;
     private static String cachedTotemText = "§d0 §fTotem";
 
-    private static final WidthCache MANA_WIDTH_CACHE = new WidthCache();
-    private static final WidthCache DAMAGE_WIDTH_CACHE = new WidthCache();
     private static final WidthCache FPS_WIDTH_CACHE = new WidthCache();
     private static final WidthCache CPS_WIDTH_CACHE = new WidthCache();
     private static final WidthCache ARROW_WIDTH_CACHE = new WidthCache();

@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "me.Gabix.hudstat.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": [],
+  "client": [
+    "StatGameRendererMixin",
+    "StatInGameHudMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

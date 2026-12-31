@@ -13,9 +13,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.text.Normalizer;
 import java.util.Comparator;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Mixin(value = PlayerListHud.class, priority = 2000)
 public class PlayerOrderingMixin {
+
+    /** Sort keys by player name; see {@link #normalized(String)}. */
+    private static final Map<String, String> NORMALIZED_NAMES = new ConcurrentHashMap<>();
 
     @Shadow
     @Final
@@ -47,8 +52,8 @@ public class PlayerOrderingMixin {
     }
 
     private static int compareNormalized(String a, String b) {
-        String ka = normalizeForSort(a);
-        String kb = normalizeForSort(b);
+        String ka = normalized(a);
+        String kb = normalized(b);
 
         int len = Math.min(ka.length(), kb.length());
         for (int i = 0; i < len; i++) {
@@ -59,6 +64,29 @@ public class PlayerOrderingMixin {
             }
         }
         return Integer.compare(ka.length(), kb.length());
+    }
+
+    /**
+     * Memoised sort key.
+     *
+     * <p>{@code Normalizer.normalize} plus a {@code StringBuilder} allocates two
+     * strings per comparison, and vanilla sorts the whole tab list every frame
+     * it is open. On a server with 80 players that is roughly a thousand
+     * normalisations and two thousand short-lived strings per frame — pure
+     * garbage on the render thread, and this comparator was in front of it.</p>
+     *
+     * <p>Names are stable for a session, so a plain cache removes the work
+     * entirely after the first few frames.</p>
+     */
+    private static String normalized(String name) {
+        if (name == null) return "";
+        String cached = NORMALIZED_NAMES.get(name);
+        if (cached != null) return cached;
+
+        String value = normalizeForSort(name);
+        if (NORMALIZED_NAMES.size() > 512) NORMALIZED_NAMES.clear();
+        NORMALIZED_NAMES.put(name, value);
+        return value;
     }
 
     private static String normalizeForSort(String s) {

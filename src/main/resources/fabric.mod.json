@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "id": "mvp",
   "version": "${version}",
-  "name": "MVP Mod",
-  "description": "Actionbar olvasó és HUD mod cooldown, mana és sebzés kijelzéssel",
+  "name": "MVP Mod (dev)",
+  "description": "Development build of the MVP HUD and optimizer mod.",
   "authors": ["Gabix"],
   "contact": {},
   "license": "All-Rights-Reserved",
@@ -15,28 +15,27 @@
     ],
     "client": [
       "me.Gabix.core.ActionbarStorageClient",
-      "me.Gabix.renderscale.FabricRenderScaleEntrypoint",
-      "me.Gabix.recording.RecordingMod"
+      "me.Gabix.optimizer.OptimizerInit"
     ]
   },
   "mixins": [
     "hud.mixins.json",
     "core.mixins.json",
     "badge.mixins.json",
-    "fireoverlay.mixins.json",
-    "fpsreducer.mixins.json",
-    "fullbright.mixins.json",
-    "norender.mixins.json",
-    "soundreducer.mixins.json",
-    "renderscale.mixins.json",
-    "chunk.mixins.json",
     "boss.mixins.json",
+    "fullbright.mixins.json",
+    "fpsreducer.mixins.json",
+    "diag.mixins.json",
+    "norender.mixins.json",
+    "chunk.mixins.json",
+    "hudstat.mixins.json",
+    "perf.mixins.json",
+    "fireoverlay.mixins.json",
     "recording.mixins.json"
   ],
   "depends": {
     "fabricloader": ">=0.14.0",
     "fabric-api": "*",
-    "minecraft": ">=1.19.4 <1.20.2",
-    "satin": "*"
+    "minecraft": ">=1.19.4 <1.20.2"
   }
 }

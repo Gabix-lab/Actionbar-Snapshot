@@ -14,12 +14,15 @@ def fabricApiVersion = [
         "1.20"  : "0.83.0+1.20",
         "1.20.1": "0.92.12+1.20.1"
 ][minecraftVersion]
+// The motion blur is a Satin post-process shader, so the mod needs Satin too.
+// Each Minecraft version needs its own artifact.
 def satinDependency = [
         "1.19.4": "io.github.ladysnake:satin:1.12.1",
         "1.20"  : "io.github.ladysnake:satin:1.13.0",
         "1.20.1": "org.ladysnake:satin:1.14.0"
 ][minecraftVersion]
-
+// me.Gabix.ui rasterises the rounded panels itself, into ordinary fills, so the
+// menus need no drawing library at runtime.
 version = "${project.mod_version}+${minecraftVersion}"
 group = project.maven_group
 
@@ -41,13 +44,14 @@ dependencies {
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${fabricApiVersion}"
 
-    modImplementation include(satinDependency)
     modImplementation "org.apiguardian:apiguardian-api:1.1.2"
 
-    // H.264 encoding and the MP4 container for the recorder. Pure Java, no
-    // native code, FreeBSD licensed. Regular `implementation` and not
-    // `include`: Loom leaves plain dependencies out of the mod jar, so the
-    // variants stay lean and the universal build adds the relocated copy.
+    // Satin: the motion blur post-process effect.
+    modImplementation satinDependency
+
+    // H.264 encoding and the MP4 container for the recorder. Plain
+    // implementation and not include: Loom leaves plain dependencies out of
+    // the mod jar, and the universal build adds the relocated copy.
     implementation "org.jcodec:jcodec:0.2.5"
 }
 

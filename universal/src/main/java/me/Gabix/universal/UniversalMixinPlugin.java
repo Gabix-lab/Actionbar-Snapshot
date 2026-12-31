@@ -15,17 +15,11 @@ import java.util.Set;
  * single jar without their mixins fighting each other.
  */
 public final class UniversalMixinPlugin implements IMixinConfigPlugin {
-    private static final boolean SODIUM_LOADED = FabricLoader.getInstance().isModLoaded("sodium");
-    private static final boolean ALLOW_RENDER_LAYER_MIXINS;
 
-    static {
-        FabricLoader loader = FabricLoader.getInstance();
-        if (loader.isModLoaded("canvas") || loader.isModLoaded("iris")) {
-            ALLOW_RENDER_LAYER_MIXINS = false;
-        } else {
-            ALLOW_RENDER_LAYER_MIXINS = true;
-        }
-    }
+    private static final boolean SODIUM_LOADED = FabricLoader.getInstance().isModLoaded("sodium");
+    private static final boolean ALLOW_RENDER_LAYER_MIXINS =
+            !FabricLoader.getInstance().isModLoaded("canvas")
+                    && !FabricLoader.getInstance().isModLoaded("iris");
 
     private boolean active;
     private boolean chunkConfig;

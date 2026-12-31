@@ -85,14 +85,14 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 def variants = [
-        [mc: '1.19.4', prefix: 'mvp_1194', variant: configurations.variant1194, satin: configurations.satin1194, jcodec: configurations.jcodec],
-        [mc: '1.20', prefix: 'mvp_120', variant: configurations.variant120, satin: configurations.satin120, jcodec: configurations.jcodec],
-        [mc: '1.20.1', prefix: 'mvp_1201', variant: configurations.variant1201, satin: configurations.satin1201, jcodec: configurations.jcodec]
+        [mc: '1.19.4', prefix: 'mvp_1194', variant: configurations.variant1194, satin: configurations.satin1194],
+        [mc: '1.20', prefix: 'mvp_120', variant: configurations.variant120, satin: configurations.satin120],
+        [mc: '1.20.1', prefix: 'mvp_1201', variant: configurations.variant1201, satin: configurations.satin1201]
 ]
 
 def partTasks = [:]
 variants.each { variant ->
-    def part = tasks.register("part${variant.prefix}", ShadowJar) {
+    partTasks[variant.prefix] = tasks.register("part${variant.prefix}", ShadowJar) {
         group = 'build'
         description = "Relocates the ${variant.mc} variant into ${variant.prefix}."
         archiveBaseName = "${archivesName}-part"
@@ -102,7 +102,7 @@ variants.each { variant ->
         configurations = []
         duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 
-        inputs.files(variant.variant, variant.satin, variant.jcodec)
+        inputs.files(variant.variant, variant.satin, project.configurations.jcodec)
 
         from({ variant.variant.collect { zipTree(it) } }) {
             include '**/*.class'
@@ -122,7 +122,6 @@ variants.each { variant ->
         relocate 'ladysnake.satin', "${variant.prefix}.ladysnake.satin"
         relocate 'org.jcodec', "${variant.prefix}.org.jcodec"
     }
-    partTasks[variant.prefix] = part
 }
 
 def generatedResources = layout.buildDirectory.dir('generated/universal-resources')
@@ -131,7 +130,7 @@ def generateResources = tasks.register('generateUniversalResources') {
     group = 'build'
     description = 'Writes the universal fabric.mod.json, mixin configs and merged refmap.'
 
-    inputs.files(variants.collectMany { [it.variant, it.satin, it.jcodec] })
+    inputs.files(variants.collectMany { [it.variant, it.satin, project.configurations.jcodec] })
     outputs.dir(generatedResources)
 
     doLast {
@@ -158,7 +157,9 @@ def generateResources = tasks.register('generateUniversalResources') {
                     }
                 }
 
-                def refmapEntry = zip.getEntry('MVP-refmap.json')
+                def refmapEntry = zip.entries().find {
+                    !it.directory && it.name.endsWith('-refmap.json') && it.name.startsWith('MVP-')
+                }
                 if (refmapEntry == null) {
                     throw new GradleException("MVP refmap is missing from ${variant.variant.singleFile}")
                 }
@@ -168,6 +169,8 @@ def generateResources = tasks.register('generateUniversalResources') {
                 }
             }
 
+            // Satin ships its own mixin config; the shaded copy needs a prefixed
+            // one with a merged refmap so it works from inside this jar.
             new java.util.zip.ZipFile(variant.satin.singleFile).withCloseable { zip ->
                 def configEntry = zip.getEntry('mixins.satin.client.json')
                 if (configEntry == null) {
@@ -214,7 +217,7 @@ def generateResources = tasks.register('generateUniversalResources') {
                 id           : 'mvp',
                 version      : modVersion,
                 name         : 'MVP Mod',
-                description  : 'Actionbar olvasó és HUD mod cooldown, mana és sebzés kijelzéssel',
+                description  : 'Actionbar reader and HUD mod with cooldown, mana and damage display, plus the FPS optimizer: culling, chunk loading, FPS limit, motion blur and screen recording.',
                 authors      : ['Gabix'],
                 contact      : [:],
                 license      : 'All-Rights-Reserved',
@@ -266,6 +269,8 @@ def universalJar = tasks.register('universalJar', Jar) {
             exclude 'META-INF/**'
         }
     }
+    // The HUD owns the fonts and the title textures; the optimizer jar ships
+    // its own icon, language file and shader.
     from(rootProject.file('src/main/resources/assets')) {
         into 'assets'
     }

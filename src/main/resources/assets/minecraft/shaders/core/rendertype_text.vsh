@@ -191,19 +191,10 @@ void main() {
         return;
     }
 
-    bool isSubtitle = (gl_Position.y < 0.0);
-
-    // Detect title text (Position.z ~0.12 in 1.19.4+)
-    if (!isSubtitle && (abs(Position.z - 0.0) < 0.001 || abs(Position.z - 0.12) < 0.001)) {
-        // Use alpha as fade-in progress (0.0 -> 1.0)
-        float progress = clamp(vertexColor.a, 0.0, 1.0);
-
-        // Invert so animation starts when title starts fading in
-        float slide = (1.0 - progress);
-
-        // Apply Y offset (40px slide down at start → 0px when fully visible)
-        gl_Position.y += slide * 0.1;
-    }
+    // NOTE: no alpha-driven slide here. GUI text is drawn with its drop shadow at
+    // Position.z ~0.0 and the main glyph at ~0.03, so an alpha-based offset moved
+    // only the shadow. That made the TitleScreen button labels (which fade in via
+    // setAlpha on startup) appear doubled with their shadow sliding into place.
 
     // Use raw Color, not lightmap-multiplied vertexColor — otherwise
     // lightmap scales the blue byte and effect bits collide (e.g. 64 → 13 = bouncy+blink+rainbow)

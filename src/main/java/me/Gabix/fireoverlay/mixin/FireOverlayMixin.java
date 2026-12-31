@@ -1,6 +1,6 @@
 package me.Gabix.fireoverlay.mixin;
 
-import me.Gabix.core.ActionbarStorageClient;
+import me.Gabix.core.ConfigStore;
 import me.Gabix.core.StorageConfig;
 import net.minecraft.client.gui.hud.InGameOverlayRenderer;
 import org.spongepowered.asm.mixin.Mixin;
@@ -14,8 +14,8 @@ public class FireOverlayMixin {
 
     @Inject(method = "renderFireOverlay", at = @At("HEAD"), cancellable = true)
     private static void onRenderFire(CallbackInfo ci) {
-        StorageConfig config = ActionbarStorageClient.getConfig();
-        if (config != null && config.hideFireOverlay) {
+        StorageConfig config = ConfigStore.get();
+        if (config != null && config.hideFireOverlay()) {
             ci.cancel();
         }
     }
@@ -29,9 +29,9 @@ public class FireOverlayMixin {
             index = 1
     )
     private static float modifyFireHeight(float originalY) {
-        StorageConfig config = ActionbarStorageClient.getConfig();
+        StorageConfig config = ConfigStore.get();
         if (config != null) {
-            float heightFraction = config.fireOverlayHeight / 100.0f;
+            float heightFraction = config.fireOverlayHeight() / 100.0f;
             return -1.0f + heightFraction;
         }
         return originalY;

@@ -10,9 +10,19 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public class ModPlayerTracker {
 
-    private static final Set<String> activeUsers = Collections.synchronizedSet(new HashSet<>());
     private static final Map<String, String> offlineUuidCache = new ConcurrentHashMap<>();
     private static final Map<UUID, String> normalizedUuidCache = new ConcurrentHashMap<>();
+
+    /**
+     * Immutable snapshot, published by {@link #updateUsers(Set)}.
+     *
+     * <p>The previous version used a synchronized set, so every membership
+     * check took the set's monitor. That check runs for every player twice per
+     * tab-list comparison and once per nametag per frame; at high frame rates
+     * on a crowded server it is a real (if small) cost. Reads are now a plain
+     * field read of an immutable snapshot.</p>
+     */
+    private static volatile Set<String> activeUsers = Collections.emptySet();
 
     public static String normalizeUuid(Object uuid) {
         if (uuid == null) return null;
@@ -38,18 +48,17 @@ public class ModPlayerTracker {
     }
 
     public static void clear() {
-        activeUsers.clear();
+        activeUsers = Collections.emptySet();
     }
 
     public static void updateUsers(Set<?> newUsers) {
         if (newUsers == null) return;
-        synchronized (activeUsers) {
-            activeUsers.clear();
-            for (Object u : newUsers) {
-                String norm = normalizeUuid(u);
-                if (norm != null) activeUsers.add(norm);
-            }
+        Set<String> snapshot = new HashSet<>(Math.max(16, newUsers.size() * 2));
+        for (Object u : newUsers) {
+            String norm = normalizeUuid(u);
+            if (norm != null) snapshot.add(norm);
         }
+        activeUsers = snapshot;
     }
 
     public static boolean usesMod(Object uuid, String username) {

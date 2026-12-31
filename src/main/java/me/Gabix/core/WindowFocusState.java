@@ -3,6 +3,12 @@ package me.Gabix.core;
 import me.Gabix.api.WindowFocusEvent;
 import me.Gabix.api.WindowFocusListener;
 
+/**
+ * Whether the game window currently has the keyboard focus.
+ *
+ * <p>The event-driven flag is updated by the focus hook; the HUD's
+ * "pause when the window is inactive" option reads it through this class.</p>
+ */
 public final class WindowFocusState implements WindowFocusListener {
     private static volatile boolean focused = true;
     private static boolean registered = false;

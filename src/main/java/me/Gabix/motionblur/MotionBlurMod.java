@@ -4,7 +4,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import ladysnake.satin.api.event.PostWorldRenderCallback;
 import ladysnake.satin.api.managed.ManagedShaderEffect;
 import ladysnake.satin.api.managed.ShaderEffectManager;
-import me.Gabix.core.ActionbarStorageClient;
+import me.Gabix.core.ConfigStore;
 import me.Gabix.core.StorageConfig;
 import me.Gabix.core.StorageConfigSaver;
 import net.fabricmc.api.ClientModInitializer;
@@ -151,8 +151,8 @@ public class MotionBlurMod implements ClientModInitializer {
 
     private static boolean readConfigEnabled() {
         try {
-            StorageConfig config = ActionbarStorageClient.getConfig();
-            return config != null && config.motionBlurEnabled;
+            StorageConfig config = ConfigStore.get();
+            return config != null && config.sectionMotionBlur && config.motionBlurEnabled;
         } catch (Exception e) {
             return false;
         }
@@ -161,8 +161,8 @@ public class MotionBlurMod implements ClientModInitializer {
     private static float currentStrength() {
         float fallback = 0.7f;
         try {
-            StorageConfig config = ActionbarStorageClient.getConfig();
-            if (config == null) return fallback;
+            StorageConfig config = ConfigStore.get();
+            if (config == null || !config.sectionMotionBlur) return fallback;
             return clamp(config.motionBlurStrength, 0.0f, 0.9f);
         } catch (Exception e) {
             return fallback;
@@ -172,8 +172,8 @@ public class MotionBlurMod implements ClientModInitializer {
     private static int currentSamples() {
         int fallback = 7;
         try {
-            StorageConfig config = ActionbarStorageClient.getConfig();
-            if (config == null) return fallback;
+            StorageConfig config = ConfigStore.get();
+            if (config == null || !config.sectionMotionBlur) return fallback;
             return Math.max(4, Math.min(32, config.motionBlurSamples));
         } catch (Exception e) {
             return fallback;
@@ -188,7 +188,7 @@ public class MotionBlurMod implements ClientModInitializer {
     /** Keybinddal átállított állapot mentése, hogy újraindítás után is megmaradjon. */
     private static void persistConfigEnabled() {
         try {
-            StorageConfig config = ActionbarStorageClient.getConfig();
+            StorageConfig config = ConfigStore.get();
             if (config == null || config.motionBlurEnabled == enabled) return;
             config.motionBlurEnabled = enabled;
             StorageConfigSaver.requestSave(config);

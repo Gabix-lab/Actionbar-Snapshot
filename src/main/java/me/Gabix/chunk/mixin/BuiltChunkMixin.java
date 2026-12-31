@@ -7,7 +7,9 @@ import net.minecraft.client.gl.VertexBuffer;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.chunk.ChunkBuilder;
 import net.minecraft.client.render.chunk.ChunkRendererRegionBuilder;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -23,6 +25,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  */
 @Mixin(ChunkBuilder.BuiltChunk.class)
 public abstract class BuiltChunkMixin implements ChunkBuildState {
+
+    @Shadow
+    @Final
+    private java.util.concurrent.atomic.AtomicReference<ChunkBuilder.ChunkData> data;
+
+    @Shadow
+    protected abstract boolean cancel();
 
     /**
      * Wall-clock timestamp of the last completed GPU upload. Deliberately
@@ -44,11 +53,26 @@ public abstract class BuiltChunkMixin implements ChunkBuildState {
     @Unique
     private volatile boolean mvp$fadeEligible = true;
 
+    /**
+     * When the current fade-in started, or 0 when this chunk is not fading.
+     * Lives here rather than in a side map: the draw path reads the alpha for
+     * every chunk of every render layer, and a field read is much cheaper than
+     * a ConcurrentHashMap lookup with a boxed Long.
+     */
+    @Unique
+    private volatile long mvp$fadeStart;
+
+    /** @see ChunkBuildState#mvp$getOcclusionStamp() */
+    @Unique
+    private volatile long mvp$occlusionStamp;
+
     @Inject(method = "setOrigin", at = @At("TAIL"), require = 0)
     private void mvp$resetChunkState(int x, int y, int z, CallbackInfo ci) {
         this.builtAt = 0L;
         this.mvp$lastBuildAttempt = 0L;
         this.mvp$fadeEligible = true;
+        this.mvp$fadeStart = 0L;
+        this.mvp$occlusionStamp = 0L;
 
         // The same object is recycled for a different world position.
         ChunkBuilder.BuiltChunk self = (ChunkBuilder.BuiltChunk) (Object) this;
@@ -113,5 +137,33 @@ public abstract class BuiltChunkMixin implements ChunkBuildState {
     @Override
     public void mvp$setLastBuildAttempt(long value) {
         this.mvp$lastBuildAttempt = value;
+    }
+
+    @Override
+    public long mvp$getFadeStart() {
+        return this.mvp$fadeStart;
+    }
+
+    @Override
+    public void mvp$setFadeStart(long value) {
+        this.mvp$fadeStart = value;
+    }
+
+    @Override
+    public long mvp$getOcclusionStamp() {
+        return this.mvp$occlusionStamp;
+    }
+
+    @Override
+    public void mvp$setOcclusionStamp(long value) {
+        this.mvp$occlusionStamp = value;
+    }
+
+    @Override
+    public void mvp$markEmptyVisible() {
+        // Cancel an in-flight task so its stale result cannot overwrite the
+        // empty data after it finishes uploading.
+        this.cancel();
+        this.data.set(ChunkLoadOptimizer.emptyVisibleData());
     }
 }
